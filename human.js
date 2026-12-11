@@ -12,19 +12,20 @@
 import * as THREE from 'three';
 
 // =========================================================
-// 1. 高解析 2048×1024 寫實 PBR 臉部貼圖組（Color / Roughness / Bump）
+// 1. 高解析 2048×1024 甜美精緻 PBR 臉部貼圖組（Color / Roughness / Bump）
 // =========================================================
 function createRealisticFaceTextures() {
   const w = 2048;
   const h = 1024;
   const cx = 1024;
 
-  // 座標已與 3D 頭型雕塑精準對齊（x_scale=0.79, y_scale=1.06）
-  const eyeY = 528;
-  const eyeOffsetX = 114;
-  const browY = 486;
-  const noseY = 618;
-  const mouthY = 696;
+  // 座標已與 3D 頭型雕塑精準對齊（x_scale=0.81, y_scale=1.05，維持 160cm 原比例）
+  // 採可愛幼態「短中庭」黃金比例：眼位略下移、眉眼鼻唇集中柔和
+  const eyeY = 582;
+  const eyeOffsetX = 128;
+  const browY = 516;
+  const noseY = 656;
+  const mouthY = 716;
 
   function buildFaceCanvas(isBlinking) {
     const c = document.createElement('canvas');
@@ -32,21 +33,21 @@ function createRealisticFaceTextures() {
     c.height = h;
     const ctx = c.getContext('2d');
 
-    // --- 基底膚色（白皙溫潤自然亞洲膚色，帶有臉周柔和立體明暗）---
-    const baseGrad = ctx.createLinearGradient(0, 180, 0, 920);
-    baseGrad.addColorStop(0, '#f3d4c2');
-    baseGrad.addColorStop(0.32, '#f9dfd0');
-    baseGrad.addColorStop(0.65, '#f6d8c6');
-    baseGrad.addColorStop(1, '#e8c4b0');
+    // --- 基底膚色（清透暖蜜桃象牙白，與頸部膚色無縫銜接）---
+    const baseGrad = ctx.createLinearGradient(0, 180, 0, 960);
+    baseGrad.addColorStop(0, '#fae0d1');
+    baseGrad.addColorStop(0.35, '#fde8db');
+    baseGrad.addColorStop(0.75, '#fbe0d1');
+    baseGrad.addColorStop(1, '#f7d8c8');
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // 臉部自然紅潤色區（T 字提亮 + 兩頰微透血色 + 臉側自然陰影修容）
+    // 臉部柔和氣色漸層輔助
     const drawRadialTint = (x, y, rx, ry, innerColor, outerColor) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(rx, ry);
-      const g = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+      const g = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 1);
       g.addColorStop(0, innerColor);
       g.addColorStop(1, outerColor);
       ctx.fillStyle = g;
@@ -56,352 +57,339 @@ function createRealisticFaceTextures() {
       ctx.restore();
     };
 
-    // 額頭與鼻樑自然柔和提亮
-    drawRadialTint(cx, 410, 180, 90, 'rgba(255, 242, 234, 0.26)', 'rgba(255, 242, 234, 0)');
-    drawRadialTint(cx, 575, 24, 58, 'rgba(255, 244, 236, 0.28)', 'rgba(255, 244, 236, 0)');
+    // 額頭、臉中與鼻樑清透提亮
+    drawRadialTint(cx, 470, 210, 100, 'rgba(255, 249, 244, 0.30)', 'rgba(255, 249, 244, 0)');
+    drawRadialTint(cx, 616, 26, 48, 'rgba(255, 251, 247, 0.28)', 'rgba(255, 251, 247, 0)');
 
-    // 眼窩深邃柔影（讓眼睛自然嵌在臉裡，不浮在表面）
+    // 甜美粉嫩蘋果肌腮紅（在明亮室內 ACES 曝光下依然溫柔顯色）
     [-1, 1].forEach((side) => {
+      // 主腮紅：眼下蘋果肌暖粉橘蜜桃色
+      drawRadialTint(
+        cx + side * 158,
+        eyeY + 60,
+        118,
+        66,
+        'rgba(246, 118, 128, 0.44)',
+        'rgba(246, 118, 128, 0)'
+      );
+      // 腮紅核心甜美嫩粉光澤
+      drawRadialTint(
+        cx + side * 144,
+        eyeY + 52,
+        58,
+        34,
+        'rgba(255, 146, 156, 0.30)',
+        'rgba(255, 146, 156, 0)'
+      );
+      // 下眼瞼微粉透亮
       drawRadialTint(
         cx + side * eyeOffsetX,
-        eyeY - 4,
-        74,
-        42,
-        'rgba(182, 130, 108, 0.20)',
-        'rgba(182, 130, 108, 0)'
+        eyeY + 42,
+        62,
+        22,
+        'rgba(244, 150, 152, 0.22)',
+        'rgba(244, 150, 152, 0)'
       );
-      // 柔和自然氣色腮紅
+      // 臉緣極淡暖桃過渡
       drawRadialTint(
-        cx + side * 165,
-        615,
-        92,
-        54,
-        'rgba(232, 146, 140, 0.26)',
-        'rgba(232, 146, 140, 0)'
-      );
-      // 顴骨下方輕柔修容
-      drawRadialTint(
-        cx + side * 270,
-        660,
-        110,
+        cx + side * 295,
+        690,
+        100,
         120,
-        'rgba(185, 138, 118, 0.16)',
-        'rgba(185, 138, 118, 0)'
+        'rgba(216, 156, 138, 0.08)',
+        'rgba(216, 156, 138, 0)'
       );
     });
 
-    // 極細微皮膚自然顆粒（去除塑膠死白感）
-    for (let i = 0; i < 4500; i++) {
-      const sx = cx + (Math.random() - 0.5) * 900;
-      const sy = 260 + Math.random() * 620;
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,245,238,0.05)' : 'rgba(180,130,110,0.04)';
-      ctx.fillRect(sx, sy, 2, 2);
-    }
+    // 鼻尖與下巴微粉暖色點綴
+    drawRadialTint(cx, noseY - 2, 26, 16, 'rgba(248, 142, 142, 0.24)', 'rgba(248, 142, 142, 0)');
+    drawRadialTint(cx, mouthY + 76, 56, 26, 'rgba(255, 244, 238, 0.20)', 'rgba(255, 244, 238, 0)');
 
-    // --- 1. 自然毛流感深棕微平眉 ---
+    // --- 1. 溫柔暖栗棕柔和彎月眉 ---
     const drawBrow = (side) => {
       ctx.save();
-      // 先鋪一層柔霧眉底色
-      ctx.strokeStyle = 'rgba(66, 48, 40, 0.38)';
-      ctx.lineWidth = 14;
+      ctx.strokeStyle = 'rgba(84, 52, 38, 0.56)';
+      ctx.lineWidth = 9.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(cx + side * 56, browY + 3);
-      ctx.quadraticCurveTo(cx + side * 116, browY - 10, cx + side * 184, browY + 5);
+      ctx.moveTo(cx + side * 60, browY + 8);
+      ctx.quadraticCurveTo(cx + side * 132, browY - 12, cx + side * 202, browY + 9);
       ctx.stroke();
 
-      // 逐根細畫柔和眉流毛絲
-      for (let i = 0; i < 42; i++) {
-        const t = i / 41;
-        const bx = cx + side * (54 + t * 132);
-        const arch = -Math.sin(t * Math.PI) * 9 + t * 2;
-        const by = browY + 3 + arch + (Math.random() - 0.5) * 4;
-        const len = 10 + (1 - Math.abs(t - 0.4)) * 7;
-        const angle = side * (0.28 + t * 0.25) - 0.45 * (1 - t);
-        ctx.strokeStyle = i % 3 === 0 ? 'rgba(42, 30, 24, 0.65)' : 'rgba(62, 45, 37, 0.55)';
-        ctx.lineWidth = 1.6 + Math.random() * 1.1;
-        ctx.beginPath();
-        ctx.moveTo(bx, by + 3);
-        ctx.lineTo(bx + side * Math.cos(angle) * len, by - Math.sin(Math.abs(angle)) * len * 0.65);
-        ctx.stroke();
-      }
+      ctx.strokeStyle = 'rgba(66, 40, 30, 0.52)';
+      ctx.lineWidth = 5.0;
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 66, browY + 7);
+      ctx.quadraticCurveTo(cx + side * 132, browY - 10, cx + side * 194, browY + 7);
+      ctx.stroke();
       ctx.restore();
     };
     drawBrow(-1);
     drawBrow(1);
 
-    // --- 2. 寫實靈動杏仁眼（真實比例虹膜、上眼皮投射微影、自然雙眼皮與臥蠶）---
+    // --- 2. 甜美深邃星光大眼（高對比濃醇暖棕琥珀虹膜＋閃亮星光＋流線美睫）---
     const drawEye = (side) => {
       const ex = cx + side * eyeOffsetX;
       const ey = eyeY;
 
       if (isBlinking) {
         ctx.save();
-        // 柔和閉眼睫毛弧線
-        ctx.strokeStyle = '#241916';
-        ctx.lineWidth = 6.5;
+        // 笑眼彎彎甜美閉眼弧線
+        ctx.strokeStyle = '#241410';
+        ctx.lineWidth = 9.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(ex - side * 50, ey + 4);
-        ctx.quadraticCurveTo(ex, ey + 15, ex + side * 52, ey + 2);
+        ctx.moveTo(ex - side * 62, ey + 10);
+        ctx.quadraticCurveTo(ex + side * 4, ey - 16, ex + side * 68, ey + 8);
         ctx.stroke();
 
-        // 雙眼皮折線
-        ctx.strokeStyle = 'rgba(145, 96, 76, 0.45)';
-        ctx.lineWidth = 2.6;
+        // 柔和雙眼皮折線
+        ctx.strokeStyle = 'rgba(155, 102, 82, 0.38)';
+        ctx.lineWidth = 3.0;
         ctx.beginPath();
-        ctx.moveTo(ex - side * 44, ey - 8);
-        ctx.quadraticCurveTo(ex, ey - 14, ex + side * 48, ey - 6);
+        ctx.moveTo(ex - side * 52, ey - 18);
+        ctx.quadraticCurveTo(ex + side * 2, ey - 36, ex + side * 58, ey - 16);
         ctx.stroke();
         ctx.restore();
         return;
       }
 
       ctx.save();
-      // 真實溫柔杏仁眼輪廓
+      // 飽滿圓潤甜美大眼輪廓（清晰溫柔微杏仁圓眼）
       const traceEyePath = () => {
         ctx.beginPath();
-        ctx.moveTo(ex - side * 52, ey + 4); // 內眼角
+        ctx.moveTo(ex - side * 64, ey + 12); // 溫柔內眼角
         ctx.bezierCurveTo(
-          ex - side * 26, ey - 26,
-          ex + side * 24, ey - 27,
-          ex + side * 53, ey + 1 // 外眼角
+          ex - side * 38, ey - 54,
+          ex + side * 38, ey - 56,
+          ex + side * 72, ey + 5 // 微翹甜美外眼角
         );
         ctx.bezierCurveTo(
-          ex + side * 26, ey + 24,
-          ex - side * 24, ey + 23,
-          ex - side * 52, ey + 4
+          ex + side * 42, ey + 44,
+          ex - side * 36, ey + 44,
+          ex - side * 64, ey + 12
         );
         ctx.closePath();
       };
 
-      // 柔白眼白（帶自然球面邊緣陰影，絕非死白）
+      // 清澈柔白眼白（微暖白底＋外緣極柔微影）
       traceEyePath();
-      const scleraGrad = ctx.createRadialGradient(ex, ey + 2, 10, ex, ey, 56);
-      scleraGrad.addColorStop(0, '#fcfaf8');
-      scleraGrad.addColorStop(0.75, '#efe6e2');
-      scleraGrad.addColorStop(1, '#d9c5be');
+      const scleraGrad = ctx.createRadialGradient(ex, ey + 6, 16, ex, ey, 80);
+      scleraGrad.addColorStop(0, '#ffffff');
+      scleraGrad.addColorStop(0.76, '#fbf5f3');
+      scleraGrad.addColorStop(1, '#e8d5d0');
       ctx.fillStyle = scleraGrad;
       ctx.fill();
 
-      // 內眼角極淡真實粉紅淚阜
       ctx.save();
       traceEyePath();
       ctx.clip();
 
-      ctx.fillStyle = 'rgba(218, 138, 134, 0.55)';
+      // 內眼角柔和粉紅點綴
+      ctx.fillStyle = 'rgba(238, 148, 148, 0.45)';
       ctx.beginPath();
-      ctx.ellipse(ex - side * 48, ey + 4, 8, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex - side * 60, ey + 12, 9, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 真實圓形虹膜（補償頭型 x/y 比例 1.36，渲染後為正圓！）
-      const irisRx = 26.5;
-      const irisRy = 19.6;
+      // 大而清澈的濃醇暖棕大虹膜（補償球面 x/y ≈ 1.30 比例，渲染後呈圓潤玻璃珠萌眼！）
+      const irisRx = 53;
+      const irisRy = 42;
       const ix = ex - side * 1.5;
-      const iy = ey - 0.5;
+      const iy = ey + 2.5;
 
-      const irisGrad = ctx.createRadialGradient(ix, iy + 4, 3, ix, iy, irisRx);
-      irisGrad.addColorStop(0, '#5a3a29');
-      irisGrad.addColorStop(0.55, '#332018');
-      irisGrad.addColorStop(0.86, '#1f1410');
-      irisGrad.addColorStop(1, '#120b09');
-      ctx.fillStyle = irisGrad;
+      // 1) 清晰濃郁深可可外環（遠距觀看眼神依然立體深邃！）
+      ctx.fillStyle = '#180d0a';
       ctx.beginPath();
       ctx.ellipse(ix, iy, irisRx, irisRy, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 細緻放射狀虹膜纖維紋理
-      ctx.strokeStyle = 'rgba(138, 92, 66, 0.28)';
-      ctx.lineWidth = 1.2;
-      for (let k = 0; k < 28; k++) {
-        const ang = (k / 28) * Math.PI * 2;
+      // 2) 深邃濃醇巧克力棕至暖焦糖琥珀漸層（上半部深邃、下半部微透暖光）
+      const irisGrad = ctx.createLinearGradient(ix, iy - irisRy, ix, iy + irisRy);
+      irisGrad.addColorStop(0.0, '#170c09');
+      irisGrad.addColorStop(0.42, '#341c13');
+      irisGrad.addColorStop(0.74, '#63361f');
+      irisGrad.addColorStop(1.0, '#9c5c30');
+      ctx.fillStyle = irisGrad;
+      ctx.beginPath();
+      ctx.ellipse(ix, iy, irisRx * 0.89, irisRy * 0.89, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3) 虹膜最下緣璀璨暖金琥珀月牙（細緻收斂於下緣 30%，不洗白深邃眸色）
+      const lowerGlow = ctx.createRadialGradient(ix, iy + irisRy * 0.56, 3, ix, iy + irisRy * 0.50, irisRx * 0.56);
+      lowerGlow.addColorStop(0, 'rgba(236, 174, 102, 0.85)');
+      lowerGlow.addColorStop(0.55, 'rgba(198, 122, 62, 0.42)');
+      lowerGlow.addColorStop(1, 'rgba(198, 122, 62, 0)');
+      ctx.fillStyle = lowerGlow;
+      ctx.beginPath();
+      ctx.ellipse(ix, iy + irisRy * 0.44, irisRx * 0.68, irisRy * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4) 細膩放射狀微光紋理
+      ctx.strokeStyle = 'rgba(235, 182, 130, 0.16)';
+      ctx.lineWidth = 1.4;
+      for (let k = 0; k < 20; k++) {
+        const ang = (k / 20) * Math.PI * 2;
         ctx.beginPath();
-        ctx.moveTo(ix + Math.cos(ang) * 9, iy + Math.sin(ang) * 6.5);
-        ctx.lineTo(ix + Math.cos(ang) * 23, iy + Math.sin(ang) * 17);
+        ctx.moveTo(ix + Math.cos(ang) * 20, iy + Math.sin(ang) * 16);
+        ctx.lineTo(ix + Math.cos(ang) * 44, iy + Math.sin(ang) * 35);
         ctx.stroke();
       }
 
-      // 深邃瞳孔
-      ctx.fillStyle = '#0d0807';
+      // 5) 圓潤濃黑大瞳孔（清楚聚光、水靈可愛！）
+      const pupilGrad = ctx.createRadialGradient(ix, iy - 2, 4, ix, iy - 2, 26);
+      pupilGrad.addColorStop(0, '#090404');
+      pupilGrad.addColorStop(0.76, '#140908');
+      pupilGrad.addColorStop(1, 'rgba(20, 9, 8, 0)');
+      ctx.fillStyle = pupilGrad;
       ctx.beginPath();
-      ctx.ellipse(ix, iy, 12.2, 9.0, 0, 0, Math.PI * 2);
+      ctx.ellipse(ix, iy - 2, 26, 21, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 虹膜下方微暖自然透光
-      ctx.fillStyle = 'rgba(186, 132, 98, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(ix, iy + 9.5, 13, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 上眼皮投射在眼白與虹膜上的真實柔和陰影（寫實靈魂！）
-      const lidShadow = ctx.createLinearGradient(ex, ey - 24, ex, ey - 4);
-      lidShadow.addColorStop(0, 'rgba(32, 20, 18, 0.52)');
-      lidShadow.addColorStop(1, 'rgba(32, 20, 18, 0)');
+      // 6) 上眼皮柔和陰影（立體層次）
+      const lidShadow = ctx.createLinearGradient(ex, ey - 44, ex, ey - 8);
+      lidShadow.addColorStop(0, 'rgba(24, 12, 12, 0.48)');
+      lidShadow.addColorStop(0.65, 'rgba(24, 12, 12, 0.16)');
+      lidShadow.addColorStop(1, 'rgba(24, 12, 12, 0)');
       ctx.fillStyle = lidShadow;
-      ctx.fillRect(ex - 60, ey - 28, 120, 26);
+      ctx.fillRect(ex - 76, ey - 50, 152, 46);
 
-      // 寫實角膜主高光 + 微小環境次反光
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      // 7) 精緻清透星光高光（適中比例，讓深邃大眼閃亮不泛白！）
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
       ctx.beginPath();
-      ctx.ellipse(ix - 9.5, iy - 6.5, 5.2, 3.8, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(ix - 17, iy - 13, 12.2, 9.6, -0.25, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 250, 245, 0.55)';
+
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.92)';
       ctx.beginPath();
-      ctx.ellipse(ix + 10, iy + 5.5, 2.5, 1.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(ix + 18, iy + 13, 5.6, 4.4, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(ix + 16, iy - 14, 3.4, 2.7, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // 細緻濃密自然上眼線（內細外微揚）
-      ctx.strokeStyle = '#1f1512';
-      ctx.lineWidth = 5.8;
+      // 柔順流線濃密上眼睫毛（平滑優雅眼線＋眼尾甜美微揚羽翼，完全去除雜亂毛刺！）
+      ctx.fillStyle = '#1e100d';
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 66, ey + 12);
+      ctx.bezierCurveTo(ex - side * 38, ey - 60, ex + side * 38, ey - 64, ex + side * 80, ey - 5);
+      ctx.quadraticCurveTo(ex + side * 85, ey + 2, ex + side * 72, ey + 8);
+      ctx.bezierCurveTo(ex + side * 38, ey - 42, ex - side * 36, ey - 42, ex - side * 62, ey + 15);
+      ctx.closePath();
+      ctx.fill();
+
+      // 眼尾兩束極細緻柔和微翹小睫毛（順著弧度延伸，甜美不雜亂）
+      ctx.strokeStyle = '#22120f';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.8;
+      ctx.beginPath();
+      ctx.moveTo(ex + side * 66, ey - 10);
+      ctx.quadraticCurveTo(ex + side * 78, ey - 16, ex + side * 85, ey - 22);
+      ctx.stroke();
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(ex + side * 54, ey - 26);
+      ctx.quadraticCurveTo(ex + side * 66, ey - 34, ex + side * 74, ey - 40);
+      ctx.stroke();
+
+      // 溫柔可可棕下眼線（柔化眼眶，自然放大眼神）
+      ctx.strokeStyle = 'rgba(138, 86, 76, 0.48)';
+      ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(ex - side * 52, ey + 4);
-      ctx.bezierCurveTo(ex - side * 26, ey - 27, ex + side * 26, ey - 28, ex + side * 56, ey - 1);
+      ctx.moveTo(ex - side * 52, ey + 18);
+      ctx.bezierCurveTo(ex - side * 20, ey + 42, ex + side * 28, ey + 42, ex + side * 64, ey + 12);
       ctx.stroke();
 
-      // 自然柔和細睫毛（取代漫畫粗三角）
-      ctx.strokeStyle = 'rgba(28, 18, 15, 0.72)';
-      ctx.lineWidth = 1.9;
-      for (let m = 0; m < 10; m++) {
-        const t = 0.25 + (m / 9) * 0.75;
-        const lx = ex + side * (-50 + t * 102);
-        const ly = ey - Math.sin(t * Math.PI) * 21;
-        ctx.beginPath();
-        ctx.moveTo(lx, ly);
-        ctx.lineTo(lx + side * (5 + t * 6), ly - (4 + (1 - t) * 4));
-        ctx.stroke();
-      }
+      // 甜美流暢扇形雙眼皮折線
+      ctx.strokeStyle = 'rgba(154, 96, 78, 0.46)';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 56, ey - 10);
+      ctx.bezierCurveTo(ex - side * 24, ey - 68, ex + side * 32, ey - 68, ex + side * 68, ey - 18);
+      ctx.stroke();
 
-      // 柔和下眼瞼邊緣影（不畫死黑下眼線）
-      ctx.strokeStyle = 'rgba(155, 108, 94, 0.42)';
+      // 清透甜美微笑臥蠶（亮面＋極柔淡微影）
+      ctx.strokeStyle = 'rgba(255, 248, 242, 0.46)';
+      ctx.lineWidth = 7.0;
+      ctx.beginPath();
+      ctx.moveTo(ex - 40, ey + 48);
+      ctx.quadraticCurveTo(ex, ey + 56, ex + 40, ey + 48);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(196, 130, 114, 0.22)';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(ex - side * 44, ey + 8);
-      ctx.bezierCurveTo(ex - side * 18, ey + 24, ex + side * 22, ey + 24, ex + side * 48, ey + 4);
-      ctx.stroke();
-
-      // 自然扇形雙眼皮折線
-      ctx.strokeStyle = 'rgba(136, 88, 68, 0.48)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(ex - side * 46, ey - 4);
-      ctx.bezierCurveTo(ex - side * 18, ey - 35, ex + side * 24, ey - 35, ex + side * 52, ey - 8);
-      ctx.stroke();
-
-      // 溫柔清透臥蠶高光＋微影
-      ctx.strokeStyle = 'rgba(255, 240, 232, 0.34)';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(ex - 28, ey + 26);
-      ctx.quadraticCurveTo(ex, ey + 31, ex + 28, ey + 26);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(176, 122, 104, 0.25)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(ex - 26, ey + 33);
-      ctx.quadraticCurveTo(ex, ey + 38, ex + 26, ey + 33);
+      ctx.moveTo(ex - 36, ey + 58);
+      ctx.quadraticCurveTo(ex, ey + 64, ex + 36, ey + 58);
       ctx.stroke();
       ctx.restore();
     };
     drawEye(-1);
     drawEye(1);
 
-    // --- 3. 自然立體鼻底微影與柔和鼻孔（與 3D 雕塑鼻完全重合）---
-    drawRadialTint(cx, noseY + 12, 34, 13, 'rgba(172, 118, 96, 0.28)', 'rgba(172, 118, 96, 0)');
-    [-1, 1].forEach((side) => {
-      // 極柔和自然小鼻翼陰影與淡鼻孔
-      drawRadialTint(cx + side * 27, noseY + 4, 15, 11, 'rgba(168, 114, 92, 0.22)', 'rgba(168, 114, 92, 0)');
-      ctx.fillStyle = 'rgba(120, 74, 58, 0.36)';
-      ctx.beginPath();
-      ctx.ellipse(cx + side * 16, noseY + 8, 8.5, 3.6, side * -0.25, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    // 鼻頭柔和微光
-    drawRadialTint(cx, noseY - 4, 14, 9, 'rgba(255, 244, 238, 0.32)', 'rgba(255, 244, 238, 0)');
-    // 人中淡柔凹痕
-    drawRadialTint(cx, noseY + 40, 12, 22, 'rgba(178, 126, 108, 0.16)', 'rgba(178, 126, 108, 0)');
+    // --- 3. 精緻小巧微翹鼻（只留極精巧的暖桃鼻底微影＋鼻尖亮點）---
+    drawRadialTint(cx, noseY + 9, 20, 7, 'rgba(186, 118, 98, 0.28)', 'rgba(186, 118, 98, 0)');
+    drawRadialTint(cx, noseY - 4, 12, 7, 'rgba(255, 250, 246, 0.50)', 'rgba(255, 250, 246, 0)');
 
-    // --- 4. 寫實溫柔露齒微笑（無漫畫硬邊框，自然柔邊漸層雙唇）---
+    // --- 4. 甜美溫柔閉口微笑（水潤珊瑚粉柔唇＋自然微揚甜美弧度，不嘟嘴更親切！）---
     ctx.save();
-    // 嘴角微笑柔和酒窩／陰影
+    // 嘴角微笑淡柔甜美窩影
     [-1, 1].forEach((side) => {
-      drawRadialTint(cx + side * 98, mouthY + 2, 22, 14, 'rgba(165, 108, 92, 0.24)', 'rgba(165, 108, 92, 0)');
+      drawRadialTint(cx + side * 72, mouthY - 6, 18, 11, 'rgba(188, 114, 108, 0.20)', 'rgba(188, 114, 108, 0)');
     });
 
-    // 上唇立體漸層（柔和唇峰 M 字弧度）
-    const upperLipGrad = ctx.createLinearGradient(cx, mouthY - 22, cx, mouthY + 8);
-    upperLipGrad.addColorStop(0, '#e3908a');
-    upperLipGrad.addColorStop(0.65, '#d6746e');
-    upperLipGrad.addColorStop(1, '#ba5b58');
+    // 上唇水潤珊瑚粉漸層（自然舒展的甜美微笑弧度）
+    const upperLipGrad = ctx.createLinearGradient(cx, mouthY - 14, cx, mouthY + 10);
+    upperLipGrad.addColorStop(0, 'rgba(244, 146, 150, 0.72)');
+    upperLipGrad.addColorStop(0.55, '#ea7d86');
+    upperLipGrad.addColorStop(1, '#d4606b');
     ctx.fillStyle = upperLipGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - 94, mouthY + 2);
-    ctx.bezierCurveTo(cx - 56, mouthY - 14, cx - 22, mouthY - 22, cx, mouthY - 12);
-    ctx.bezierCurveTo(cx + 22, mouthY - 22, cx + 56, mouthY - 14, cx + 94, mouthY + 2);
-    ctx.quadraticCurveTo(cx, mouthY + 8, cx - 94, mouthY + 2);
+    ctx.moveTo(cx - 68, mouthY - 5);
+    ctx.bezierCurveTo(cx - 40, mouthY - 8, cx - 16, mouthY - 12, cx, mouthY - 4);
+    ctx.bezierCurveTo(cx + 16, mouthY - 12, cx + 40, mouthY - 8, cx + 68, mouthY - 5);
+    ctx.quadraticCurveTo(cx, mouthY + 14, cx - 68, mouthY - 5);
     ctx.closePath();
     ctx.fill();
 
-    // 豐潤柔和下唇
-    const lowerLipGrad = ctx.createLinearGradient(cx, mouthY + 12, cx, mouthY + 52);
-    lowerLipGrad.addColorStop(0, '#c86662');
-    lowerLipGrad.addColorStop(0.45, '#df827c');
-    lowerLipGrad.addColorStop(1, '#e8a69d');
+    // 柔和果凍感草莓下唇（寬柔優雅弧度，避免小三角嘟嘴感）
+    const lowerLipGrad = ctx.createLinearGradient(cx, mouthY + 5, cx, mouthY + 30);
+    lowerLipGrad.addColorStop(0, '#dc6c76');
+    lowerLipGrad.addColorStop(0.55, '#f09199');
+    lowerLipGrad.addColorStop(1, 'rgba(248, 170, 168, 0.14)');
     ctx.fillStyle = lowerLipGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - 92, mouthY + 2);
-    ctx.quadraticCurveTo(cx, mouthY + 8, cx + 92, mouthY + 2);
-    ctx.bezierCurveTo(cx + 66, mouthY + 46, cx + 32, mouthY + 50, cx, mouthY + 50);
-    ctx.bezierCurveTo(cx - 32, mouthY + 50, cx - 66, mouthY + 46, cx - 92, mouthY + 2);
+    ctx.moveTo(cx - 62, mouthY - 3);
+    ctx.quadraticCurveTo(cx, mouthY + 14, cx + 62, mouthY - 3);
+    ctx.bezierCurveTo(cx + 42, mouthY + 26, cx + 18, mouthY + 29, cx, mouthY + 29);
+    ctx.bezierCurveTo(cx - 18, mouthY + 29, cx - 42, mouthY + 26, cx - 62, mouthY - 3);
     ctx.closePath();
     ctx.fill();
 
-    // 微笑口腔開口 + 自然整齊微透光上排貝齒
-    ctx.save();
+    // 清晰甜美上揚微笑唇線（溫暖親切的彎月笑意！）
+    ctx.strokeStyle = '#923844';
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 78, mouthY + 4);
-    ctx.quadraticCurveTo(cx, mouthY + 9, cx + 78, mouthY + 4);
-    ctx.bezierCurveTo(cx + 58, mouthY + 30, cx + 26, mouthY + 33, cx, mouthY + 33);
-    ctx.bezierCurveTo(cx - 26, mouthY + 33, cx - 58, mouthY + 30, cx - 78, mouthY + 4);
-    ctx.closePath();
-    ctx.fillStyle = '#7d3436';
-    ctx.fill();
-    ctx.clip();
+    ctx.moveTo(cx - 70, mouthY - 6);
+    ctx.quadraticCurveTo(cx - 28, mouthY + 12, cx, mouthY + 9);
+    ctx.quadraticCurveTo(cx + 28, mouthY + 12, cx + 70, mouthY - 6);
+    ctx.stroke();
 
-    // 自然象牙白微笑牙齒（兩側隨弧度漸暗，才有真實口腔深邃感）
-    const teethGrad = ctx.createLinearGradient(cx - 76, mouthY, cx + 76, mouthY);
-    teethGrad.addColorStop(0, '#b8a09d');
-    teethGrad.addColorStop(0.22, '#f2eae6');
-    teethGrad.addColorStop(0.5, '#fcf9f6');
-    teethGrad.addColorStop(0.78, '#f2eae6');
-    teethGrad.addColorStop(1, '#b8a09d');
-    ctx.fillStyle = teethGrad;
-    ctx.beginPath();
-    ctx.roundRect(cx - 74, mouthY + 1, 148, 25, 8);
-    ctx.fill();
-
-    // 極淡牙齒自然分隔影
-    ctx.strokeStyle = 'rgba(180, 160, 154, 0.45)';
-    ctx.lineWidth = 1.6;
-    [-46, -28, -11, 11, 28, 46].forEach((tx) => {
+    // 微笑嘴角可愛微揚小收尾
+    ctx.fillStyle = 'rgba(146, 56, 68, 0.58)';
+    [-1, 1].forEach((side) => {
       ctx.beginPath();
-      ctx.moveTo(cx + tx, mouthY + 4);
-      ctx.lineTo(cx + tx, mouthY + 26);
-      ctx.stroke();
+      ctx.ellipse(cx + side * 69, mouthY - 6, 4.4, 2.5, side * -0.42, 0, Math.PI * 2);
+      ctx.fill();
     });
 
-    // 上唇投射於牙齒頂端的柔和陰影
-    const toothShadow = ctx.createLinearGradient(cx, mouthY + 2, cx, mouthY + 11);
-    toothShadow.addColorStop(0, 'rgba(90, 42, 42, 0.36)');
-    toothShadow.addColorStop(1, 'rgba(90, 42, 42, 0)');
-    ctx.fillStyle = toothShadow;
-    ctx.fillRect(cx - 80, mouthY + 2, 160, 10);
-    ctx.restore();
-
-    // 下唇柔和自然水光與下巴凹槽陰影
-    drawRadialTint(cx, mouthY + 40, 34, 7, 'rgba(255, 228, 222, 0.42)', 'rgba(255, 228, 222, 0)');
-    drawRadialTint(cx, mouthY + 66, 54, 14, 'rgba(176, 124, 104, 0.22)', 'rgba(176, 124, 104, 0)');
+    // 下唇水潤玻璃唇高光 + 柔和下唇小陰影
+    drawRadialTint(cx - 8, mouthY + 19, 24, 5.5, 'rgba(255, 242, 240, 0.66)', 'rgba(255, 242, 240, 0)');
+    drawRadialTint(cx + 16, mouthY + 18, 10, 3.8, 'rgba(255, 246, 244, 0.46)', 'rgba(255, 246, 244, 0)');
+    drawRadialTint(cx, mouthY + 38, 36, 8, 'rgba(196, 130, 114, 0.14)', 'rgba(196, 130, 114, 0)');
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(c);
@@ -410,42 +398,42 @@ function createRealisticFaceTextures() {
     return tex;
   }
 
-  // --- PBR 粗糙度貼圖（數值越低越反光：眼球極亮、唇部微水潤、皮膚柔和霧光、眉毛全霧）---
+  // --- PBR 粗糙度貼圖（注意：眼部採柔緞微光 ~0.44，避免室內強白光整片反白洗淡濃醇眼眸！）---
   function buildRoughnessTex(isBlinking) {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const ctx = c.getContext('2d');
-    // 皮膚基礎粗糙度 ~0.58 (148/255)
-    ctx.fillStyle = 'rgb(150, 150, 150)';
+    // 皮膚清透柔霧瓷肌 (~0.62)
+    ctx.fillStyle = 'rgb(160, 160, 160)';
     ctx.fillRect(0, 0, w, h);
 
-    // T 字區與鼻尖稍微柔亮 (~0.46)
-    ctx.fillStyle = 'rgb(122, 122, 122)';
+    // 鼻尖柔光 (~0.52)
+    ctx.fillStyle = 'rgb(134, 134, 134)';
     ctx.beginPath();
-    ctx.ellipse(cx, 575, 26, 56, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, noseY - 4, 20, 32, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 雙唇微水潤光澤 (~0.32)
-    ctx.fillStyle = 'rgb(84, 84, 84)';
+    // 雙唇柔潤果凍微光 (~0.36)
+    ctx.fillStyle = 'rgb(92, 92, 92)';
     ctx.beginPath();
-    ctx.ellipse(cx, mouthY + 18, 86, 32, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, mouthY + 12, 56, 22, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // 眉毛霧面 (~0.85)
     ctx.fillStyle = 'rgb(218, 218, 218)';
     [-1, 1].forEach((side) => {
       ctx.beginPath();
-      ctx.ellipse(cx + side * eyeOffsetX, browY, 68, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + side * eyeOffsetX, browY, 70, 12, 0, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // 睜眼時：角膜與眼球濕潤高光 (~0.08)
+    // 睜眼時：保留柔緞清透光澤 (~0.44)，讓濃醇大眼與手繪星光不被白光反白蓋掉！
     if (!isBlinking) {
-      ctx.fillStyle = 'rgb(22, 22, 22)';
+      ctx.fillStyle = 'rgb(112, 112, 112)';
       [-1, 1].forEach((side) => {
         ctx.beginPath();
-        ctx.ellipse(cx + side * eyeOffsetX, eyeY, 48, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + side * eyeOffsetX, eyeY + 2, 66, 44, 0, 0, Math.PI * 2);
         ctx.fill();
       });
     }
@@ -455,7 +443,7 @@ function createRealisticFaceTextures() {
     return tex;
   }
 
-  // --- 微細皮膚與五官凹凸貼圖（Bump Map）---
+  // --- 細緻平滑五官凹凸貼圖（呈現乾淨可愛瓷肌）---
   function buildBumpTex() {
     const c = document.createElement('canvas');
     c.width = w;
@@ -464,30 +452,21 @@ function createRealisticFaceTextures() {
     ctx.fillStyle = 'rgb(128, 128, 128)';
     ctx.fillRect(0, 0, w, h);
 
-    // 極細微皮膚毛孔微紋理
-    for (let i = 0; i < 6000; i++) {
-      const px = cx + (Math.random() - 0.5) * 900;
-      const py = 260 + Math.random() * 620;
-      const v = 122 + Math.floor(Math.random() * 12);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(px, py, 2, 2);
-    }
-
-    // 雙眼皮微凹折線
-    ctx.strokeStyle = 'rgb(96, 96, 96)';
-    ctx.lineWidth = 4;
+    // 雙眼皮柔和折線
+    ctx.strokeStyle = 'rgb(112, 112, 112)';
+    ctx.lineWidth = 3.5;
     [-1, 1].forEach((side) => {
       const ex = cx + side * eyeOffsetX;
       ctx.beginPath();
-      ctx.moveTo(ex - side * 46, eyeY - 4);
-      ctx.bezierCurveTo(ex - side * 18, eyeY - 35, ex + side * 24, eyeY - 35, ex + side * 52, eyeY - 8);
+      ctx.moveTo(ex - side * 56, eyeY - 10);
+      ctx.bezierCurveTo(ex - side * 24, eyeY - 68, ex + side * 32, eyeY - 68, ex + side * 68, eyeY - 18);
       ctx.stroke();
     });
 
-    // 雙唇微立體凸起與柔和唇紋
-    ctx.fillStyle = 'rgb(152, 152, 152)';
+    // 柔和下唇微立體感
+    ctx.fillStyle = 'rgb(142, 142, 142)';
     ctx.beginPath();
-    ctx.ellipse(cx, mouthY + 38, 64, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, mouthY + 20, 44, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const tex = new THREE.CanvasTexture(c);
@@ -505,7 +484,7 @@ function createRealisticFaceTextures() {
 }
 
 // =========================================================
-// 2. 寫實細密髮絲貼圖組（垂直髮流，搭配對調 UV 徹底消滅橫條紋！）
+// 2. 暖栗棕柔順細密髮絲貼圖組（垂直髮流＋絲滑光澤）
 // =========================================================
 function createRealisticHairTextures() {
   const size = 512;
@@ -519,31 +498,31 @@ function createRealisticHairTextures() {
   bumpC.height = size;
   const bctx = bumpC.getContext('2d');
 
-  // 溫柔深咖啡棕黑基底（還原照片自然深褐髮色）
+  // 溫柔暖栗巧克力棕基底（在明亮室內光下依舊飽滿柔亮不泛灰）
   const baseGrad = ctx.createLinearGradient(0, 0, 0, size);
-  baseGrad.addColorStop(0, '#1e1511');
-  baseGrad.addColorStop(0.45, '#2b1f19');
-  baseGrad.addColorStop(1, '#221712');
+  baseGrad.addColorStop(0, '#2b1a13');
+  baseGrad.addColorStop(0.45, '#422a20');
+  baseGrad.addColorStop(1, '#301d15');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, size, size);
 
   bctx.fillStyle = 'rgb(128, 128, 128)';
   bctx.fillRect(0, 0, size, size);
 
-  // 高密度縱向柔順細髮絲（同步繪製 Color 與 Bump，產生真實絲滑光影！）
+  // 高密度縱向柔順細髮絲
   for (let i = 0; i < 900; i++) {
     const x = Math.random() * size;
     const wLine = 0.7 + Math.random() * 1.4;
     const tone = Math.random();
     if (tone > 0.72) {
-      ctx.strokeStyle = 'rgba(92, 68, 55, 0.34)';
-      bctx.strokeStyle = 'rgba(178, 178, 178, 0.42)';
+      ctx.strokeStyle = 'rgba(136, 94, 68, 0.36)';
+      bctx.strokeStyle = 'rgba(176, 176, 176, 0.40)';
     } else if (tone > 0.35) {
-      ctx.strokeStyle = 'rgba(54, 38, 30, 0.36)';
-      bctx.strokeStyle = 'rgba(140, 140, 140, 0.35)';
+      ctx.strokeStyle = 'rgba(78, 52, 39, 0.36)';
+      bctx.strokeStyle = 'rgba(140, 140, 140, 0.32)';
     } else {
-      ctx.strokeStyle = 'rgba(18, 12, 10, 0.45)';
-      bctx.strokeStyle = 'rgba(84, 84, 84, 0.45)';
+      ctx.strokeStyle = 'rgba(28, 16, 12, 0.44)';
+      bctx.strokeStyle = 'rgba(88, 88, 88, 0.42)';
     }
     ctx.lineWidth = wLine;
     bctx.lineWidth = wLine;
@@ -561,12 +540,12 @@ function createRealisticHairTextures() {
   }
 
   // 柔和自然的天使光環亮澤帶
-  const halo = ctx.createLinearGradient(0, size * 0.18, 0, size * 0.42);
-  halo.addColorStop(0, 'rgba(145, 115, 96, 0)');
-  halo.addColorStop(0.5, 'rgba(145, 115, 96, 0.16)');
-  halo.addColorStop(1, 'rgba(145, 115, 96, 0)');
+  const halo = ctx.createLinearGradient(0, size * 0.16, 0, size * 0.42);
+  halo.addColorStop(0, 'rgba(182, 134, 102, 0)');
+  halo.addColorStop(0.5, 'rgba(182, 134, 102, 0.22)');
+  halo.addColorStop(1, 'rgba(182, 134, 102, 0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(0, size * 0.18, size, size * 0.24);
+  ctx.fillRect(0, size * 0.16, size, size * 0.26);
 
   const colorTex = new THREE.CanvasTexture(colorC);
   colorTex.colorSpace = THREE.SRGBColorSpace;
@@ -717,8 +696,8 @@ function makeAiryBangRibbon(points, halfWidth, thickness, hairMat) {
     if (rad.lengthSq() < 1e-6) rad.set(0, 0, 1);
     else rad.normalize();
 
-    const rootEase = THREE.MathUtils.smoothstep(t, 0.0, 0.16) * 0.65 + 0.35;
-    const tipTaper = t > 0.55 ? 1.0 - Math.pow((t - 0.55) / 0.45, 1.35) * 0.84 : 1.0;
+    const rootEase = THREE.MathUtils.smoothstep(t, 0.0, 0.14) * 0.55 + 0.45;
+    const tipTaper = t > 0.60 ? 1.0 - Math.pow((t - 0.60) / 0.40, 1.55) * 0.62 : 1.0;
     const widthScale = rootEase * tipTaper;
     const thickRatio = thickness / halfWidth;
 
@@ -867,37 +846,37 @@ export function createDetailedHuman() {
   const skirtTex = createPleatSkirtTexture();
 
   const skinMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf7dbca,
+    color: 0xfbe0d1,
     roughness: 0.58,
     metalness: 0.0,
-    sheen: 0.22,
+    sheen: 0.20,
     sheenRoughness: 0.72,
-    sheenColor: new THREE.Color(0xffcbb6),
+    sheenColor: new THREE.Color(0xffd2be),
   });
 
   const faceMat = new THREE.MeshPhysicalMaterial({
     map: faceTex.openColor,
     roughnessMap: faceTex.openRough,
     bumpMap: faceTex.bump,
-    bumpScale: 0.0012,
+    bumpScale: 0.0006,
     color: 0xffffff,
     roughness: 1.0, // 由 roughnessMap 精細控制各部位反光
     metalness: 0.0,
-    sheen: 0.20,
+    sheen: 0.16,
     sheenRoughness: 0.74,
-    sheenColor: new THREE.Color(0xffcdb8),
+    sheenColor: new THREE.Color(0xffd6c4),
   });
 
   const hairMat = new THREE.MeshPhysicalMaterial({
     map: hairTex.colorTex,
     bumpMap: hairTex.bumpTex,
-    bumpScale: 0.0024,
+    bumpScale: 0.0020,
     color: 0xffffff,
-    roughness: 0.50,
+    roughness: 0.42,
     metalness: 0.02,
-    sheen: 0.52,
-    sheenRoughness: 0.48,
-    sheenColor: new THREE.Color(0x6d5244),
+    sheen: 0.30,
+    sheenRoughness: 0.46,
+    sheenColor: new THREE.Color(0x8a614a),
     side: THREE.DoubleSide,
   });
 
@@ -988,6 +967,8 @@ export function createDetailedHuman() {
       map: createFootContactShadowTex(),
       transparent: true,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
       opacity: 0.76,
     })
   );
@@ -1224,14 +1205,14 @@ export function createDetailedHuman() {
   neck.position.set(0, 0.220, 0.002); // 世界 y = 1.315m
   chest.add(neck);
 
-  // 脖子上下雙端深度貫穿胸腔與頭骨中心，無論怎麼轉頭都絕對不會懸空！
+  // 脖子上下雙端深度貫穿胸腔與頭骨中心，維持原頸長與身高，微調纖細曲線更顯秀氣
   const neckMesh = makeLathePart(
     [
-      [0.048, -0.045],
-      [0.041, -0.010],
-      [0.037, 0.035],
-      [0.037, 0.078],
-      [0.042, 0.135], // 深埋入頭骨內部 6.8cm！
+      [0.046, -0.045],
+      [0.039, -0.010],
+      [0.034, 0.035],
+      [0.0335, 0.078],
+      [0.039, 0.135], // 深埋入頭骨內部 6.8cm！
     ],
     24,
     skinMat,
@@ -1244,7 +1225,7 @@ export function createDetailedHuman() {
   head.position.set(0, 0.068, 0.006); // 世界 y = 1.383m
   neck.add(head);
 
-  // 高面數 3D 解剖學頭型雕塑（立體眼窩、鼻樑、雙唇與柔和下顎線）
+  // 高面數 3D 甜美幼態頭型雕塑（完全維持 160cm 身高與頭圍比例，柔化眼窩與鼻唇避免生硬陰影）
   const headGeo = new THREE.SphereGeometry(0.100, 72, 56);
   headGeo.rotateY(-Math.PI / 2);
   const hp = headGeo.attributes.position;
@@ -1253,9 +1234,9 @@ export function createDetailedHuman() {
     let y = hp.getY(i);
     let z = hp.getZ(i);
 
-    // 1. 真人橢圓頭型比例（寬 15.8cm、高 21.2cm、前後深 18.4cm）
-    x *= 0.79;
-    y *= 1.06;
+    // 1. 維持真人頭身比例（寬 16.2cm、高 21.0cm、前後深 18.4cm，頭頂約 1.60m）
+    x *= 0.81;
+    y *= 1.05;
     z *= 0.92;
 
     // 2. 後腦勺飽滿自然弧度
@@ -1264,70 +1245,69 @@ export function createDetailedHuman() {
       z -= backMask * 0.008;
     }
 
-    // 3. 柔和亞洲女性鵝蛋小 V 臉下顎線
-    if (y < -0.012) {
-      const t = THREE.MathUtils.clamp((-0.012 - y) / 0.094, 0, 1);
-      const jawTaper = Math.pow(t, 1.25) * 0.25;
+    // 3. 柔和澎潤甜美下顎線（保留一點少女蘋果肌圓潤感，柔順收至小巧圓下巴）
+    if (y < -0.022) {
+      const t = THREE.MathUtils.clamp((-0.022 - y) / 0.084, 0, 1);
+      const jawTaper = Math.pow(t, 1.45) * 0.24;
       x *= 1.0 - jawTaper;
-      // 下顎底微柔收，保留優雅下巴輪廓
       if (z > 0.02) {
-        const chinCurve = Math.exp(-Math.pow((y - (-0.090)) / 0.022, 2)) * Math.exp(-Math.pow(x / 0.026, 2));
-        z += chinCurve * 0.005;
+        const chinCurve = Math.exp(-Math.pow((y - (-0.088)) / 0.024, 2)) * Math.exp(-Math.pow(x / 0.028, 2));
+        z += chinCurve * 0.0032;
       }
     }
 
-    // 4. 臉部正面精細解剖雕塑
+    // 4. 臉部正面甜美細緻雕塑（平滑柔光，精準對齊短中庭可愛五官）
     if (z > 0.045) {
-      // 溫柔眉骨微凸
+      // 極輕微眉骨過渡
       const browMask =
-        Math.exp(-Math.pow((Math.abs(x) - 0.026) / 0.022, 2)) *
-        Math.exp(-Math.pow((y - 0.014) / 0.012, 2));
-      z += browMask * 0.0032;
+        Math.exp(-Math.pow((Math.abs(x) - 0.030) / 0.024, 2)) *
+        Math.exp(-Math.pow((y - 0.002) / 0.014, 2));
+      z += browMask * 0.0012;
 
-      // 自然眼窩微凹（讓眼睛真實深嵌於臉骨中）
+      // 極淺眼周平順微凹（保持眼睛受光均勻明亮！）
       const socketMask =
-        Math.exp(-Math.pow((Math.abs(x) - 0.027) / 0.017, 2)) *
-        Math.exp(-Math.pow((y - (-0.005)) / 0.012, 2));
-      z -= socketMask * 0.0052;
+        Math.exp(-Math.pow((Math.abs(x) - 0.031) / 0.022, 2)) *
+        Math.exp(-Math.pow((y - (-0.022)) / 0.015, 2));
+      z -= socketMask * 0.0010;
 
-      // 蘋果肌與顴骨柔和豐潤
+      // 澎潤少女蘋果肌
       const cheekMask =
-        Math.exp(-Math.pow((Math.abs(x) - 0.042) / 0.024, 2)) *
-        Math.exp(-Math.pow((y - (-0.030)) / 0.024, 2));
-      z += cheekMask * 0.0042;
-      x *= 1.0 + cheekMask * 0.03;
+        Math.exp(-Math.pow((Math.abs(x) - 0.044) / 0.026, 2)) *
+        Math.exp(-Math.pow((y - (-0.038)) / 0.026, 2));
+      z += cheekMask * 0.0046;
+      x *= 1.0 + cheekMask * 0.035;
 
-      // 連續立體鼻樑與小巧精緻鼻尖（中心對準 y = -0.033）
+      // 小巧精緻微翹鼻（中心對準 y = -0.044，側面立體、正面乾淨不顯髒）
       const noseBridge =
-        Math.exp(-Math.pow(x / 0.0095, 2)) *
-        THREE.MathUtils.smoothstep(y, -0.040, -0.026) *
-        (1.0 - THREE.MathUtils.smoothstep(y, -0.002, 0.015));
+        Math.exp(-Math.pow(x / 0.0082, 2)) *
+        THREE.MathUtils.smoothstep(y, -0.048, -0.036) *
+        (1.0 - THREE.MathUtils.smoothstep(y, -0.016, 0.000));
       const noseTip =
-        Math.exp(-Math.pow(x / 0.0105, 2)) *
-        Math.exp(-Math.pow((y - (-0.033)) / 0.0095, 2));
+        Math.exp(-Math.pow(x / 0.0085, 2)) *
+        Math.exp(-Math.pow((y - (-0.044)) / 0.0074, 2));
       const noseWings =
-        Math.exp(-Math.pow((Math.abs(x) - 0.0105) / 0.0065, 2)) *
-        Math.exp(-Math.pow((y - (-0.035)) / 0.0065, 2));
-      z += noseBridge * 0.0075 + noseTip * 0.0135 + noseWings * 0.0042;
+        Math.exp(-Math.pow((Math.abs(x) - 0.0085) / 0.005, 2)) *
+        Math.exp(-Math.pow((y - (-0.046)) / 0.005, 2));
+      z += noseBridge * 0.0028 + noseTip * 0.0072 + noseWings * 0.0014;
 
-      // 柔美立體上下唇與唇下凹槽
+      // 輕柔微凸果凍雙唇（中心對準 y = -0.060 / -0.068）
       const upperLip =
-        Math.exp(-Math.pow(x / 0.021, 2)) *
-        Math.exp(-Math.pow((y - (-0.053)) / 0.007, 2));
+        Math.exp(-Math.pow(x / 0.016, 2)) *
+        Math.exp(-Math.pow((y - (-0.060)) / 0.0062, 2));
       const lowerLip =
-        Math.exp(-Math.pow(x / 0.019, 2)) *
-        Math.exp(-Math.pow((y - (-0.064)) / 0.008, 2));
+        Math.exp(-Math.pow(x / 0.015, 2)) *
+        Math.exp(-Math.pow((y - (-0.068)) / 0.0070, 2));
       const chinCrease =
-        Math.exp(-Math.pow(x / 0.022, 2)) *
-        Math.exp(-Math.pow((y - (-0.075)) / 0.007, 2));
-      z += upperLip * 0.0048 + lowerLip * 0.0052 - chinCrease * 0.0026;
+        Math.exp(-Math.pow(x / 0.018, 2)) *
+        Math.exp(-Math.pow((y - (-0.078)) / 0.007, 2));
+      z += upperLip * 0.0020 + lowerLip * 0.0024 - chinCrease * 0.0012;
     }
 
     hp.setXYZ(i, x, y, z);
   }
   headGeo.computeVertexNormals();
   const headMesh = new THREE.Mesh(headGeo, faceMat);
-  headMesh.position.set(0, 0.105, 0); // 頭心世界 y = 1.488m，頭頂世界 y = 1.594m
+  headMesh.position.set(0, 0.105, 0); // 頭心世界 y = 1.488m，頭頂世界 y = 1.593m
   headMesh.castShadow = true;
   headMesh.receiveShadow = true;
   head.add(headMesh);
@@ -1336,40 +1316,40 @@ export function createDetailedHuman() {
   [-1, 1].forEach((side) => {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.019, 16, 14), skinMat);
     ear.scale.set(0.36, 1.18, 0.72);
-    ear.position.set(side * 0.078, 0.094, -0.006);
+    ear.position.set(side * 0.079, 0.094, -0.006);
     ear.rotation.y = side * 0.24;
     ear.rotation.z = side * -0.10;
     head.add(ear);
 
     if (side === -1) {
       const stud = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 12, 10), silverJewelMat);
-      stud.position.set(side * 0.082, 0.076, 0.000);
+      stud.position.set(side * 0.083, 0.076, 0.000);
       const dropWire = new THREE.Mesh(new THREE.CylinderGeometry(0.0010, 0.0010, 0.018, 8), silverJewelMat);
-      dropWire.position.set(side * 0.083, 0.065, 0.002);
+      dropWire.position.set(side * 0.084, 0.065, 0.002);
       const pearl1 = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 12, 10), pearlGemMat);
-      pearl1.position.set(side * 0.083, 0.063, 0.002);
+      pearl1.position.set(side * 0.084, 0.063, 0.002);
       const pearl2 = new THREE.Mesh(new THREE.SphereGeometry(0.0050, 12, 10), pearlGemMat);
-      pearl2.position.set(side * 0.084, 0.054, 0.003);
+      pearl2.position.set(side * 0.085, 0.054, 0.003);
       head.add(stud, dropWire, pearl1, pearl2);
     }
   });
 
   // =========================================================
-  // 寫實絲帶髮片：「透氣空氣瀏海 + 暖深棕及肩浪漫大波浪捲髮」
+  // 寫實絲帶髮片：「柔順日韓系空氣瀏海 + 暖栗棕及肩浪漫大波浪捲髮」
   // =========================================================
   const hairGroup = new THREE.Group();
   hairGroup.position.set(0, 0.105, 0); // 與頭心對齊
   head.add(hairGroup);
 
-  // 1. 貼合頭骨的飽滿內層髮冠（前額平滑收至髮際線露出額頭，後腦延伸至頸後防穿幫）
-  const crownGeo = new THREE.SphereGeometry(0.105, 48, 36, 0, Math.PI * 2, 0, Math.PI * 0.78);
+  // 1. 貼合頭骨的飽滿內層髮冠（平滑收至髮際線與頸後，徹底消除臉頰後方硬邊穿幫！）
+  const crownGeo = new THREE.SphereGeometry(0.105, 48, 36, 0, Math.PI * 2, 0, Math.PI * 0.68);
   const cp = crownGeo.attributes.position;
   for (let i = 0; i < cp.count; i++) {
     let x = cp.getX(i);
     let y = cp.getY(i);
     let z = cp.getZ(i);
 
-    x *= 0.84;
+    x *= 0.85;
     y *= 1.07;
     z *= 0.96;
 
@@ -1379,18 +1359,21 @@ export function createDetailedHuman() {
       y -= partGroove * 0.0045;
     }
 
-    // 前額區域 (z > 0.01) 平滑上提至自然髮際線，徹底透出乾淨額頭！
-    if (z > 0.005 && y < 0.078) {
-      const frontMask = THREE.MathUtils.smoothstep(z, 0.005, 0.085);
-      const lift = (0.078 - y) * 0.78 * frontMask;
+    // 前額區域 (z > -0.01) 平滑上提至自然髮際線
+    if (z > -0.01 && y < 0.078) {
+      const frontMask = THREE.MathUtils.smoothstep(z, -0.01, 0.075);
+      const lift = (0.078 - y) * 0.80 * frontMask;
       y += lift;
-      z *= 1.0 - 0.06 * frontMask;
+      z *= 1.0 - 0.05 * frontMask;
     }
 
-    // 耳前側邊收順，避免蓋住臉頰與右耳耳環
-    if (z > -0.02 && Math.abs(x) > 0.06 && y < 0.02) {
-      const sideMask = THREE.MathUtils.smoothstep(z, -0.02, 0.04);
-      y += (0.02 - y) * 0.6 * sideMask;
+    // 耳前側邊與下緣平滑內收貼合頭型（徹底消除臉頰旁露出的灰邊！）
+    if (y < 0.015) {
+      const lowerMask = THREE.MathUtils.smoothstep(0.015, -0.055, y);
+      const sideLiftMask = THREE.MathUtils.smoothstep(z, -0.045, 0.025);
+      y += (0.025 - y) * 0.68 * sideLiftMask;
+      x *= 1.0 - lowerMask * 0.16;
+      z *= 1.0 - lowerMask * 0.10;
     }
 
     cp.setXYZ(i, x, y, z);
@@ -1401,29 +1384,31 @@ export function createDetailedHuman() {
   crownMesh.castShadow = true;
   hairGroup.add(crownMesh);
 
-  // 2. 細緻多層次「透氣空氣瀏海」（11 束輕盈弧形絲帶，自然微偏散落於眉梢上）
+  // 2. 甜美柔順「日韓空氣感微彎瀏海 + 兩側修顏鬢角」（自然柔順輕覆至眉際，修顏顯可愛）
   const bangSpecs = [
     // [末端X, 末端Y, 凸出Z, 寬度, 厚度, 尾端微撇]
-    [-0.066, 0.000, 0.082, 0.0105, 0.0042, -0.006],
-    [-0.052, 0.016, 0.090, 0.0085, 0.0034, -0.004],
-    [-0.039, 0.024, 0.094, 0.0072, 0.0030, -0.003],
-    [-0.025, 0.027, 0.096, 0.0068, 0.0028, -0.002],
-    [-0.012, 0.024, 0.097, 0.0072, 0.0029, 0.001],
-    [0.003, 0.028, 0.097, 0.0064, 0.0027, 0.002],
-    [0.017, 0.025, 0.096, 0.0070, 0.0029, 0.003],
-    [0.031, 0.026, 0.094, 0.0068, 0.0028, 0.004],
-    [0.044, 0.021, 0.091, 0.0078, 0.0032, 0.005],
-    [0.056, 0.012, 0.087, 0.0090, 0.0036, 0.006],
-    [0.068, -0.004, 0.080, 0.0110, 0.0044, 0.007],
+    [-0.076, -0.044, 0.074, 0.0138, 0.0044, -0.003], // 左側柔美修顏鬢角
+    [-0.065, -0.018, 0.085, 0.0128, 0.0040, -0.005],
+    [-0.052, -0.004, 0.092, 0.0120, 0.0036, -0.004],
+    [-0.039, 0.002, 0.096, 0.0114, 0.0034, -0.004],
+    [-0.026, 0.004, 0.098, 0.0108, 0.0032, -0.003],
+    [-0.013, 0.002, 0.099, 0.0104, 0.0031, -0.001],
+    [0.000, 0.006, 0.099, 0.0098, 0.0030, 0.002],    // 中央微透空氣感
+    [0.013, 0.003, 0.099, 0.0104, 0.0031, 0.003],
+    [0.026, 0.004, 0.098, 0.0108, 0.0032, 0.004],
+    [0.039, 0.001, 0.095, 0.0114, 0.0034, 0.005],
+    [0.052, -0.006, 0.091, 0.0122, 0.0037, 0.005],
+    [0.065, -0.022, 0.084, 0.0128, 0.0041, 0.005],
+    [0.077, -0.048, 0.072, 0.0138, 0.0044, 0.003],   // 右側柔美修顏鬢角
   ];
 
   bangSpecs.forEach(([tipX, tipY, midZ, hw, th, curl]) => {
     hairGroup.add(
       makeAiryBangRibbon(
         [
-          [tipX * 0.22, 0.106, 0.012],
-          [tipX * 0.65, 0.084, midZ * 0.84],
-          [tipX * 0.96, 0.052, midZ * 1.03],
+          [tipX * 0.24, 0.106, 0.014],
+          [tipX * 0.68, 0.082, midZ * 0.86],
+          [tipX * 0.96, 0.046, midZ * 1.04],
           [tipX + curl, tipY, midZ * 0.94],
         ],
         hw,
