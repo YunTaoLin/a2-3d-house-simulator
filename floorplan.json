@@ -1,6 +1,9 @@
 {
   "meta": {
-    "unitName": "A2 戶型（東煒玉川 1:1 建商實測精準版）",
+    "unitName": "A2-8F 戶型（東煒玉川 8 樓 · 1:1 建商實測精準版）",
+    "floorNumber": 8,
+    "floorElevationMeters": 22.8,
+    "totalFloors": 11,
     "unit": "meters",
     "scale": "1:1",
     "totalInteriorWidth": 7.90,
@@ -220,17 +223,12 @@
 
     {
       "id": "west_ext_full",
-      "desc": "全戶左側筆直外牆（天井＋工作陽台＋次臥室一體拉齊）",
-      "x": -0.15, "z": -0.90, "w": 0.15, "d": 6.54, "y": 0, "h": 2.85, "type": "exterior"
-    },
-    {
-      "id": "north_ext_lightwell",
-      "desc": "天井北側圍牆",
-      "x": -0.15, "z": -0.90, "w": 2.25, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "desc": "全戶左側筆直外牆（天井側牆＋工作陽台＋次臥室，對齊天井開口至 z=-0.75）",
+      "x": -0.15, "z": -0.75, "w": 0.15, "d": 6.39, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "east_lightwell_wall",
-      "desc": "天井右側分隔牆（即冰箱凹槽西側背牆，精準位於 x=1.95..2.10）",
+      "desc": "天井右側內側實牆（即冰箱凹槽西側背牆，精準位於 x=1.95..2.10，冷氣室外機壁掛於此牆）",
       "x": 1.95, "z": -0.75, "w": 0.15, "d": 1.71, "y": 0, "h": 2.85, "type": "exterior"
     },
 
@@ -669,9 +667,12 @@
     {
       "id": "ac_outdoor_unit",
       "type": "ac_unit",
-      "name": "室外空調主機",
-      "x": 0.35, "z": -0.60, "w": 0.88, "d": 0.36, "h": 0.72,
-      "facing": "+z",
+      "name": "室外空調主機（壁掛於天井內側牆）",
+      "x": 1.56, "z": -0.30, "w": 0.36, "d": 0.88, "h": 0.72,
+      "mountY": 1.18,
+      "wallX": 1.95,
+      "facing": "-x",
+      "wallMounted": true,
       "collidable": true
     },
     {

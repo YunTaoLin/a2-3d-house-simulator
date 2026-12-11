@@ -37,6 +37,8 @@ import {
   createSkyDome,
   buildExteriorBackdrop,
 } from './environment.js';
+import { createDetailedHuman } from './human.js';
+import { createHumanAIController } from './humanAI.js';
 
 // 初始化矩形面光源（窗戶自然天光必需）
 RectAreaLightUniformsLib.init();
@@ -48,7 +50,7 @@ const state = {
   floorplan: null,
   decorStyle: 'modern', // 'modern' | 'japandi' | 'luxury'
   highQuality: true, // GTAO + Bloom 後製管線開關
-  viewMode: 'fps', // 'fps' | 'orbit' | 'plan'
+  viewMode: 'fps', // 'fps' | 'tps' | 'orbit' | 'exterior' | 'plan'
   lightMode: 0, // 0: 明亮白天, 1: 溫馨暖黃夜景, 2: 劇院追劇模式
   sunHour: 10.5,
   isCrouching: false,
@@ -91,18 +93,26 @@ const infoRoomEl = document.getElementById('info-room');
 const infoViewEl = document.getElementById('info-view');
 const infoLightEl = document.getElementById('info-light');
 const infoTvEl = document.getElementById('info-tv');
+const infoAiEl = document.getElementById('info-ai');
 const tvAdviceEl = document.getElementById('tv-advice');
 
 const sunSlider = document.getElementById('sun-slider');
 const sunTimeLabel = document.getElementById('sun-time-label');
 const btnView = document.getElementById('btn-view');
+const btnTps = document.getElementById('btn-tps');
+const btnAiToggle = document.getElementById('btn-ai-toggle');
+const btnAiNext = document.getElementById('btn-ai-next');
+const aiTaskSelect = document.getElementById('ai-task-select');
 const btnPlan = document.getElementById('btn-plan');
+const btnExterior = document.getElementById('btn-exterior');
 const btnLight = document.getElementById('btn-light');
 const btnTv = document.getElementById('btn-tv');
 const btnGrid = document.getElementById('btn-grid');
 const btnQuality = document.getElementById('btn-quality');
 const btnEnterFps = document.getElementById('btn-enter-fps');
+const btnEnterTps = document.getElementById('btn-enter-tps');
 const btnEnterOrbit = document.getElementById('btn-enter-orbit');
+const btnEnterExterior = document.getElementById('btn-enter-exterior');
 const styleButtons = document.querySelectorAll('[data-style]');
 
 let toastTimer = null;
@@ -118,7 +128,7 @@ function showToast(msg) {
 // =========================================================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc2d5e8);
-scene.fog = new THREE.FogExp2(0xd2e0ee, 0.011);
+scene.fog = new THREE.FogExp2(0xd2e0ee, 0.0026);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -146,8 +156,8 @@ scene.environmentIntensity = 0.72;
 const skyDome = createSkyDome(scene);
 const exteriorBackdrop = buildExteriorBackdrop(scene);
 
-// 攝影機設定
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 110);
+// 攝影機設定（遠裁面 360m，完整呈現 8F 窗外 40m 對面 14F 社區與遠景都市天際線）
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 360);
 
 function createOrthoCamera() {
   const aspect = window.innerWidth / window.innerHeight;
@@ -226,9 +236,9 @@ const fpsControls = new PointerLockControls(camera, renderer.domElement);
 const orbitControls = new OrbitControls(camera, renderer.domElement);
 orbitControls.enableDamping = true;
 orbitControls.dampingFactor = 0.08;
-orbitControls.maxPolarAngle = Math.PI * 0.47;
+orbitControls.maxPolarAngle = Math.PI * 0.48;
 orbitControls.minDistance = 4.0;
-orbitControls.maxDistance = 30;
+orbitControls.maxDistance = 135;
 orbitControls.enabled = false;
 
 const planControls = new OrbitControls(orthoCamera, renderer.domElement);
@@ -246,14 +256,34 @@ scene.add(gridGroup);
 gridGroup.visible = false;
 
 const staticColliders = [];
+const cameraObstacleMeshes = []; // 第三人稱攝影機防穿牆射線檢測（牆體、管道間與天花板）
 const doorEntities = [];
 const interactables = [];
+const interactRegistry = {}; // 供 AI 人類與第三人稱手動模式共用之家電控制表
 const sittableTargets = [];
 const roomLights = [];
 const accentCoveLights = []; // 天花與電視牆間接燈帶材質與輔助光源
 const windowAreaLights = []; // 窗戶物理矩形面光源
 const animatedUpdaters = [];
 const roomLabelAnchors = [];
+
+// 精緻 1:1 AI 人類與第三人稱跟隨攝影機系統
+let aiHuman = null;
+let aiCtrl = null;
+let aiBubbleEl = null;
+const tpsCam = {
+  yaw: Math.PI * 0.85,
+  pitch: 0.24,
+  targetDist: 2.15,
+  currentDist: 2.15,
+  pivot: new THREE.Vector3(3.95, 1.44, 3.65),
+  isDragging: false,
+  lastPointerX: 0,
+  lastPointerY: 0,
+};
+const tpsRaycaster = new THREE.Raycaster();
+const tpsDirVec = new THREE.Vector3();
+const tpsDesiredPos = new THREE.Vector3();
 
 // 追蹤需隨風格動態更新貼圖重複比例的獨立材質實例
 const floorMeshRefs = []; // { mesh, width, depth, floorType }
@@ -704,6 +734,7 @@ function buildRooms(fp) {
       const ceilMesh = makeBox(r.width + 0.14, 0.08, r.depth + 0.14, mats.ceiling, false, true);
       ceilMesh.position.set(r.x + r.width / 2, ceilH + 0.04, r.z + r.depth / 2);
       ceilingGroup.add(ceilMesh);
+      cameraObstacleMeshes.push(ceilMesh);
 
       // 客餐廳與主臥室：升級 2026 現代雙層間接照明天花板（跌級燈槽 + 360° 連續 LED 藏光）
       if (r.id === 'living_dining' || r.id === 'master_bedroom') {
@@ -848,6 +879,7 @@ function buildArchitecture(fp) {
     const mesh = makeBox(w.w, w.h, w.d, mats.wallInterior, true, true);
     mesh.position.set(w.x + w.w / 2, w.y + w.h / 2, w.z + w.d / 2);
     scene.add(mesh);
+    cameraObstacleMeshes.push(mesh);
 
     // 精緻細踢腳線（非過梁段）
     if (w.y === 0 && w.h >= 0.5) {
@@ -925,6 +957,7 @@ function buildArchitecture(fp) {
     const mesh = makeBox(sh.w, sh.h, sh.d, mats.wallInterior, true, true);
     mesh.position.set(sh.x + sh.w / 2, sh.h / 2, sh.z + sh.d / 2);
     scene.add(mesh);
+    cameraObstacleMeshes.push(mesh);
 
     const cap = makeBox(sh.w - 0.02, 0.02, sh.d - 0.02, mats.concrete, false, true);
     cap.position.set(sh.x + sh.w / 2, sh.h + 0.01, sh.z + sh.d / 2);
@@ -1581,6 +1614,16 @@ function buildFurniture(fp) {
           getPrompt: () => (state.tvOn ? '關閉客廳電視（或按 T 切換尺寸）' : '開啟客廳電視（或按 T 切換尺寸）'),
           action: () => toggleTVPower(),
         });
+        interactRegistry.tv = {
+          id: 'tv',
+          pos: { x: f.x, z: f.z },
+          range: 2.8,
+          reachY: 1.15,
+          isOn: () => state.tvOn,
+          setOn: (val, silent = false) => setTVPower(val, silent),
+          getPrompt: () => (state.tvOn ? '關閉客廳電視' : '開啟客廳電視'),
+          action: () => toggleTVPower(),
+        };
         break;
       }
 
@@ -1765,14 +1808,27 @@ function buildFurniture(fp) {
           fridgeLight.intensity = fridgeProg * 1.6;
         });
 
+        const setFridgeOpen = (open, silent = false) => {
+          fridgeOpen = open;
+          if (!silent) {
+            showToast(fridgeOpen ? '已打開冰箱，內部照明亮起' : '已關閉冰箱門');
+          }
+        };
         registerInteractable(doorPivot, {
           type: 'fridge',
           getPrompt: () => (fridgeOpen ? '關閉冰箱門' : '打開雙門冰箱（內部亮燈）'),
-          action: () => {
-            fridgeOpen = !fridgeOpen;
-            showToast(fridgeOpen ? '已打開冰箱，內部照明亮起' : '已關閉冰箱門');
-          },
+          action: () => setFridgeOpen(!fridgeOpen),
         });
+        interactRegistry.fridge = {
+          id: 'fridge',
+          pos: { x: cx, z: cz },
+          range: 1.65,
+          reachY: 1.24,
+          isOpen: () => fridgeOpen,
+          setOpen: setFridgeOpen,
+          getPrompt: () => (fridgeOpen ? '關閉冰箱門' : '打開雙門冰箱'),
+          action: () => setFridgeOpen(!fridgeOpen),
+        };
         break;
       }
 
@@ -1871,14 +1927,27 @@ function buildFurniture(fp) {
           stoveGlow.intensity = stoveOn ? 1.25 + Math.sin(elapsed * 18) * 0.18 : 0;
         });
 
+        const setStoveOn = (on, silent = false) => {
+          stoveOn = on;
+          if (!silent) {
+            showToast(stoveOn ? '雙口瓦斯爐已點火' : '已關閉瓦斯爐火源');
+          }
+        };
         registerInteractable(stoveGroup, {
           type: 'stove',
           getPrompt: () => (stoveOn ? '關閉雙口瓦斯爐' : '點燃雙口瓦斯爐'),
-          action: () => {
-            stoveOn = !stoveOn;
-            showToast(stoveOn ? '雙口瓦斯爐已點火' : '已關閉瓦斯爐火源');
-          },
+          action: () => setStoveOn(!stoveOn),
         });
+        interactRegistry.stove = {
+          id: 'stove',
+          pos: { x: cx - 0.02, z: f.stoveZ },
+          range: 1.45,
+          reachY: 0.92,
+          isOn: () => stoveOn,
+          setOn: setStoveOn,
+          getPrompt: () => (stoveOn ? '關閉雙口瓦斯爐' : '點燃雙口瓦斯爐'),
+          action: () => setStoveOn(!stoveOn),
+        };
 
         // === 不鏽鋼水槽＋現代高弧鵝頸水龍頭 ===
         const sinkGroup = new THREE.Group();
@@ -1901,14 +1970,25 @@ function buildFurniture(fp) {
           0.26,
           42
         );
+        const setKitchenWater = (on, silent = false) => {
+          if (kitchenWater.isActive() !== on) kitchenWater.toggle();
+          if (!silent) showToast(on ? '廚房水槽已出水' : '已關閉廚房水龍頭');
+        };
         registerInteractable(sinkGroup, {
           type: 'faucet',
           getPrompt: () => (kitchenWater.isActive() ? '關閉廚房水槽水龍頭' : '開啟廚房水槽水龍頭'),
-          action: () => {
-            const on = kitchenWater.toggle();
-            showToast(on ? '廚房水槽已出水' : '已關閉廚房水龍頭');
-          },
+          action: () => setKitchenWater(!kitchenWater.isActive()),
         });
+        interactRegistry.kitchen_sink = {
+          id: 'kitchen_sink',
+          pos: { x: cx - 0.02, z: f.sinkZ },
+          range: 1.45,
+          reachY: 0.96,
+          isOn: () => kitchenWater.isActive(),
+          setOn: setKitchenWater,
+          getPrompt: () => (kitchenWater.isActive() ? '關閉廚房水槽水龍頭' : '開啟廚房水槽水龍頭'),
+          action: () => setKitchenWater(!kitchenWater.isActive()),
+        };
 
         scene.add(g);
         break;
@@ -2099,15 +2179,26 @@ function buildFurniture(fp) {
           if (running) drumPivot.rotation.z -= dt * 5.2;
         });
 
+        const setWasherOn = (on, silent = false) => {
+          running = on;
+          ledMat.color.setHex(running ? 0x45d477 : 0xd98a36);
+          if (!silent) showToast(running ? '滾筒洗衣機開始洗滌運轉' : '已暫停洗衣機');
+        };
         registerInteractable(g, {
           type: 'washer',
           getPrompt: () => (running ? '停止滾筒洗衣機' : '啟動滾筒洗衣機'),
-          action: () => {
-            running = !running;
-            ledMat.color.setHex(running ? 0x45d477 : 0xd98a36);
-            showToast(running ? '滾筒洗衣機開始洗滌運轉' : '已暫停洗衣機');
-          },
+          action: () => setWasherOn(!running),
         });
+        interactRegistry.washer = {
+          id: 'washer',
+          pos: { x: cx, z: cz },
+          range: 1.55,
+          reachY: 0.78,
+          isOn: () => running,
+          setOn: setWasherOn,
+          getPrompt: () => (running ? '停止滾筒洗衣機' : '啟動滾筒洗衣機'),
+          action: () => setWasherOn(!running),
+        };
         break;
       }
 
@@ -2178,13 +2269,81 @@ function buildFurniture(fp) {
 
       case 'ac_unit': {
         const g = new THREE.Group();
+        const baseY = f.wallMounted ? (f.mountY ?? 1.18) : 0.08;
         g.position.set(cx, 0, cz);
-        const body = makeRoundBox(f.w, f.h, f.d, 0.015, mats.applianceWhite, 2);
-        body.position.y = f.h / 2 + 0.08;
-        const grill = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24), mats.darkMetal);
-        grill.rotation.x = Math.PI / 2;
-        grill.position.set(-0.14, f.h / 2 + 0.08, f.d / 2 + 0.01);
-        g.add(body, grill);
+
+        // 變頻室外機主體（掛於天井內側牆 x = 1.95，面向 -X 開放天井散熱）
+        const body = makeRoundBox(f.w, f.h, f.d, 0.016, mats.applianceWhite, 2);
+        body.position.y = baseY + f.h / 2;
+        g.add(body);
+
+        // 頂部微凸上蓋與側邊防雨接線蓋
+        const topCap = makeRoundBox(f.w + 0.015, 0.032, f.d + 0.015, 0.008, mats.applianceWhite, 2);
+        topCap.position.y = baseY + f.h + 0.008;
+        g.add(topCap);
+
+        const isFacingNegX = f.facing === '-x';
+        if (isFacingNegX) {
+          // 面向 -X 開放天井的圓形黑色護網與立體風扇葉片
+          const fanRing = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.245, 0.245, 0.025, 28),
+            mats.darkMetal
+          );
+          fanRing.rotation.z = Math.PI / 2;
+          fanRing.position.set(-f.w / 2 - 0.01, baseY + f.h / 2, -0.14);
+          g.add(fanRing);
+
+          // 立體十字防護格柵條
+          for (let r = 0; r < 6; r++) {
+            const bar = makeBox(0.014, 0.47, 0.012, mats.windowFrame, false, false);
+            bar.position.set(-f.w / 2 - 0.02, baseY + f.h / 2, -0.14);
+            bar.rotation.x = (r * Math.PI) / 6;
+            g.add(bar);
+          }
+
+          // 右側機體進氣百葉與品牌銘牌
+          const intakePlate = makeBox(0.012, f.h * 0.65, 0.22, mats.darkMetal, false, false);
+          intakePlate.position.set(-f.w / 2 - 0.004, baseY + f.h / 2, 0.24);
+          g.add(intakePlate);
+
+          // 雙 L 型不鏽鋼壁掛三角支架（牢牢鎖附於內側牆壁 x = 1.95）
+          const wallLocalX = (f.wallX ?? cx + f.w / 2 + 0.03) - cx;
+          const bracketMat = mats.chrome || mats.darkMetal;
+          [-0.28, 0.28].forEach((bz) => {
+            // 垂直貼牆立柱
+            const vertBar = makeBox(0.036, 0.56, 0.042, bracketMat, true, true);
+            vertBar.position.set(wallLocalX - 0.018, baseY - 0.14, bz);
+            // 水平承托托臂（托住室外機底部）
+            const horizBar = makeBox(f.w + 0.06, 0.036, 0.042, bracketMat, true, true);
+            horizBar.position.set(wallLocalX - (f.w + 0.06) / 2, baseY - 0.018, bz);
+            // 斜撐補強桿
+            const brace = makeBox(0.42, 0.026, 0.032, bracketMat, true, true);
+            brace.position.set(wallLocalX - 0.18, baseY - 0.20, bz);
+            brace.rotation.z = 0.72;
+            // 避震橡膠墊
+            const pad = makeBox(0.06, 0.022, 0.06, mats.darkMetal, false, false);
+            pad.position.set(0, baseY + 0.002, bz);
+            g.add(vertBar, horizBar, brace, pad);
+          });
+
+          // 冷媒保溫被覆銅管＋冷凝排水管（由機身側端接入內側實牆 x = 1.95）
+          const pipeMat = mats.applianceWhite;
+          const pipeH = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.26, 10), pipeMat);
+          pipeH.rotation.z = Math.PI / 2;
+          pipeH.position.set(wallLocalX - 0.12, baseY + 0.26, f.d / 2 + 0.04);
+          const pipeV = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 10), pipeMat);
+          pipeV.position.set(wallLocalX - 0.03, baseY + 0.46, f.d / 2 + 0.04);
+          const wallFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 12), mats.darkMetal);
+          wallFlange.rotation.z = Math.PI / 2;
+          wallFlange.position.set(wallLocalX - 0.01, baseY + 0.65, f.d / 2 + 0.04);
+          g.add(pipeH, pipeV, wallFlange);
+        } else {
+          const grill = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24), mats.darkMetal);
+          grill.rotation.x = Math.PI / 2;
+          grill.position.set(-0.14, baseY + f.h / 2, f.d / 2 + 0.01);
+          g.add(grill);
+        }
+
         scene.add(g);
         break;
       }
@@ -2228,14 +2387,25 @@ function buildFurniture(fp) {
           0.12,
           32
         );
+        const setVanityWater = (on, silent = false) => {
+          if (water.isActive() !== on) water.toggle();
+          if (!silent) showToast(on ? `${f.name}已出水` : `已關閉${f.name}水龍頭`);
+        };
         registerInteractable(g, {
           type: 'faucet',
           getPrompt: () => (water.isActive() ? `關閉${f.name}水龍頭` : `開啟${f.name}水龍頭`),
-          action: () => {
-            const on = water.toggle();
-            showToast(on ? `${f.name}已出水` : `已關閉${f.name}水龍頭`);
-          },
+          action: () => setVanityWater(!water.isActive()),
         });
+        interactRegistry[f.id] = {
+          id: f.id,
+          pos: { x: cx, z: cz },
+          range: 1.45,
+          reachY: 0.95,
+          isOn: () => water.isActive(),
+          setOn: setVanityWater,
+          getPrompt: () => (water.isActive() ? `關閉${f.name}水龍頭` : `開啟${f.name}水龍頭`),
+          action: () => setVanityWater(!water.isActive()),
+        };
         break;
       }
 
@@ -2271,14 +2441,25 @@ function buildFurniture(fp) {
           lidPivot.rotation.x = -dirZ * lidProg * THREE.MathUtils.degToRad(88);
         });
 
+        const setLidOpen = (open, silent = false) => {
+          lidOpen = open;
+          if (!silent) showToast(lidOpen ? `已掀開${f.name}馬桶蓋` : `已蓋上${f.name}馬桶蓋`);
+        };
         registerInteractable(g, {
           type: 'toilet',
           getPrompt: () => (lidOpen ? `蓋上${f.name}馬桶蓋` : `掀開${f.name}馬桶蓋`),
-          action: () => {
-            lidOpen = !lidOpen;
-            showToast(lidOpen ? `已掀開${f.name}馬桶蓋` : `已蓋上${f.name}馬桶蓋`);
-          },
+          action: () => setLidOpen(!lidOpen),
         });
+        interactRegistry[f.id] = {
+          id: f.id,
+          pos: { x: cx, z: cz },
+          range: 1.35,
+          reachY: 0.72,
+          isOpen: () => lidOpen,
+          setOpen: setLidOpen,
+          getPrompt: () => (lidOpen ? `蓋上${f.name}馬桶蓋` : `掀開${f.name}馬桶蓋`),
+          action: () => setLidOpen(!lidOpen),
+        };
         break;
       }
 
@@ -2318,14 +2499,25 @@ function buildFurniture(fp) {
           140
         );
 
+        const setShowerWater = (on, silent = false) => {
+          if (showerWater.isActive() !== on) showerWater.toggle();
+          if (!silent) showToast(on ? '主衛浴淋浴花灑已出水' : '已關閉淋浴花灑');
+        };
         registerInteractable(g, {
           type: 'shower',
           getPrompt: () => (showerWater.isActive() ? '關閉淋浴間花灑水流' : '開啟淋浴間花灑蓮蓬頭'),
-          action: () => {
-            const on = showerWater.toggle();
-            showToast(on ? '主衛浴淋浴花灑已出水' : '已關閉淋浴花灑');
-          },
+          action: () => setShowerWater(!showerWater.isActive()),
         });
+        interactRegistry.master_shower = {
+          id: 'master_shower',
+          pos: { x: f.x - 0.35, z: f.z },
+          range: 1.55,
+          reachY: 1.12,
+          isOn: () => showerWater.isActive(),
+          setOn: setShowerWater,
+          getPrompt: () => (showerWater.isActive() ? '關閉淋浴間花灑水流' : '開啟淋浴間花灑蓮蓬頭'),
+          action: () => setShowerWater(!showerWater.isActive()),
+        };
         break;
       }
 
@@ -2509,8 +2701,9 @@ function applyDecorStyle(styleId, silent = false) {
     m.needsUpdate = true;
   });
 
-  // 9. 更新電視資訊、燈光色溫與 HUD 介面主題色
+  // 9. 更新電視資訊、燈光色溫、AI 人類穿搭配色與 HUD 介面主題色
   if (tvScreenCtrl) tvScreenCtrl.setStyleName(s.fullName);
+  if (aiHuman) aiHuman.applyStyleOutfit(styleId);
   document.documentElement.style.setProperty('--accent', s.hudAccent);
   document.documentElement.style.setProperty('--accent-rgb', s.hudAccentRgb);
   if (infoStyleEl) infoStyleEl.textContent = s.fullName;
@@ -2549,15 +2742,21 @@ function updateTVSize(inches) {
   updateTVHudText();
 }
 
-function toggleTVPower() {
-  state.tvOn = !state.tvOn;
+function setTVPower(on, silent = false) {
+  state.tvOn = on;
   if (tvScreenCtrl) tvScreenCtrl.setOn(state.tvOn);
   if (tvEntity) {
     tvEntity.screenMat.emissiveIntensity = state.tvOn ? 0.78 : 0.01;
     tvEntity.tvGlow.intensity = state.tvOn ? (state.lightMode === 2 ? 1.15 : 0.38) : 0;
   }
   updateTVHudText();
-  showToast(state.tvOn ? `已開啟 ${state.tvInches} 吋客廳電視` : '已關閉客廳電視');
+  if (!silent) {
+    showToast(state.tvOn ? `已開啟 ${state.tvInches} 吋客廳電視` : '已關閉客廳電視');
+  }
+}
+
+function toggleTVPower() {
+  setTVPower(!state.tvOn, false);
 }
 
 function cycleTVInches() {
@@ -2715,12 +2914,57 @@ function syncComposerCamera() {
   }
 }
 
+function syncAiHudButtons() {
+  if (!aiCtrl) return;
+  const isAuto = aiCtrl.state.autonomous;
+  if (btnAiToggle) {
+    btnAiToggle.classList.toggle('active', isAuto);
+    btnAiToggle.textContent = isAuto ? 'I AI自主：開' : 'I 手動操控中';
+  }
+  if (state.viewMode === 'tps') {
+    infoViewEl.textContent = isAuto
+      ? '第三人稱 AI 自主視角'
+      : '第三人稱手動操控 (WASD)';
+  }
+}
+
 function setViewMode(mode, lockPointer = true) {
   state.viewMode = mode;
   btnView.classList.toggle('active', mode === 'orbit');
+  if (btnTps) btnTps.classList.toggle('active', mode === 'tps');
   if (btnPlan) btnPlan.classList.toggle('active', mode === 'plan');
+  if (btnExterior) btnExterior.classList.toggle('active', mode === 'exterior');
+  tpsCam.isDragging = false;
+  exteriorBackdrop.setViewVisibility(mode);
 
-  if (mode === 'orbit') {
+  if (mode === 'tps') {
+    if (fpsControls.isLocked) fpsControls.unlock();
+    startOverlay.classList.add('hidden');
+    crosshair.classList.remove('visible');
+    interactPrompt.classList.remove('visible');
+    ceilingGroup.visible = true;
+    skyDome.mesh.visible = true;
+    orbitControls.enabled = false;
+    planControls.enabled = false;
+    activeCamera = camera;
+
+    camera.fov = 56;
+    camera.updateProjectionMatrix();
+
+    if (aiHuman) {
+      aiHuman.root.visible = true;
+      tpsCam.pivot.set(aiHuman.root.position.x, 1.24, aiHuman.root.position.z);
+      // 預設稍微偏正側面構圖，進第三人稱立刻欣賞角色五官與 160cm Q 版造型
+      tpsCam.yaw = aiHuman.root.rotation.y + Math.PI * 0.24;
+      tpsCam.pitch = 0.16;
+      tpsCam.targetDist = 1.92;
+      tpsCam.currentDist = 1.92;
+    }
+
+    btnView.textContent = 'V 上帝剖面';
+    syncAiHudButtons();
+    showToast('已進入第三人稱視角（左鍵拖曳旋轉 / 滾輪縮放 / WASD 親自操作或觀察 AI 自主生活）');
+  } else if (mode === 'orbit') {
     if (fpsControls.isLocked) fpsControls.unlock();
     startOverlay.classList.add('hidden');
     crosshair.classList.remove('visible');
@@ -2729,17 +2973,45 @@ function setViewMode(mode, lockPointer = true) {
     skyDome.mesh.visible = true;
     planControls.enabled = false;
     orbitControls.enabled = true;
+    orbitControls.maxPolarAngle = Math.PI * 0.48;
+    orbitControls.minDistance = 4.0;
+    orbitControls.maxDistance = 46;
     activeCamera = camera;
+    if (aiHuman) aiHuman.root.visible = true;
 
     camera.fov = 38;
     camera.updateProjectionMatrix();
-    camera.position.set(4.1, 12.0, 13.5);
-    orbitControls.target.set(4.1, 0.4, 2.8);
+    camera.position.set(4.1, 12.0, 14.5);
+    orbitControls.target.set(4.1, 0.2, 2.8);
     orbitControls.update();
 
     btnView.textContent = 'V 第一人稱';
-    infoViewEl.textContent = '3D 剖面等軸測（FOV 38°）';
-    showToast('3D 剖面上帝視角（左鍵旋轉 / 滾輪縮放 / 按 1-3 鍵即時換風格）');
+    infoViewEl.textContent = '3D 剖面（A2-8F · 海拔 +22.8m）';
+    showToast('3D 剖面上帝視角（A2 位於 8 樓，下方為 1~7F 大樓結構與光陽街景）');
+  } else if (mode === 'exterior') {
+    if (fpsControls.isLocked) fpsControls.unlock();
+    startOverlay.classList.add('hidden');
+    crosshair.classList.remove('visible');
+    interactPrompt.classList.remove('visible');
+    ceilingGroup.visible = true;
+    skyDome.mesh.visible = true;
+    planControls.enabled = false;
+    orbitControls.enabled = true;
+    orbitControls.maxPolarAngle = Math.PI * 0.56;
+    orbitControls.minDistance = 9.0;
+    orbitControls.maxDistance = 135;
+    activeCamera = camera;
+    if (aiHuman) aiHuman.root.visible = false;
+
+    camera.fov = 45;
+    camera.updateProjectionMatrix();
+    camera.position.set(-22.0, 6.5, -35.0);
+    orbitControls.target.set(6.5, -3.5, 4.0);
+    orbitControls.update();
+
+    btnView.textContent = 'V 上帝剖面';
+    infoViewEl.textContent = '東煒玉川 11F 建築外觀（標示 A2-8F）';
+    showToast('東煒玉川 11F 全區外觀（綠框標示 A2-8F｜左鍵旋轉 / 滾輪縮放檢視 40m 棟距與對面 14F 社區）');
   } else if (mode === 'plan') {
     if (fpsControls.isLocked) fpsControls.unlock();
     startOverlay.classList.add('hidden');
@@ -2750,6 +3022,7 @@ function setViewMode(mode, lockPointer = true) {
     orbitControls.enabled = false;
     planControls.enabled = true;
     activeCamera = orthoCamera;
+    if (aiHuman) aiHuman.root.visible = true;
 
     orthoCamera.position.set(4.1, 18, 2.7);
     orthoCamera.zoom = 1.0;
@@ -2946,10 +3219,117 @@ function updateInteractionRaycast() {
   interactPrompt.classList.remove('visible');
 }
 
+function updateThirdPersonCamera(dt) {
+  if (!aiHuman || !aiCtrl) return;
+  const hPos = aiHuman.root.position;
+  // 配合 160cm 身高精準設定攝影機跟隨高度
+  const targetPivotY = aiCtrl.state.isSitting ? 0.94 : aiCtrl.state.isCrouching ? 0.94 : 1.24;
+  const followFactor = 1 - Math.exp(-9.5 * dt);
+  tpsCam.pivot.x = THREE.MathUtils.lerp(tpsCam.pivot.x, hPos.x, followFactor);
+  tpsCam.pivot.y = THREE.MathUtils.lerp(tpsCam.pivot.y, targetPivotY, followFactor);
+  tpsCam.pivot.z = THREE.MathUtils.lerp(tpsCam.pivot.z, hPos.z, followFactor);
+
+  // 計算理想球面攝影機方向（含微幅越肩偏移，呈現 3A 遊戲電影構圖）
+  const cosP = Math.cos(tpsCam.pitch);
+  const sinP = Math.sin(tpsCam.pitch);
+  const dirX = Math.sin(tpsCam.yaw) * cosP;
+  const dirY = sinP;
+  const dirZ = Math.cos(tpsCam.yaw) * cosP;
+
+  // 右手橫向偏移（隨距離動態縮減，貼牆時自動置中）
+  const rightX = Math.cos(tpsCam.yaw);
+  const rightZ = -Math.sin(tpsCam.yaw);
+  const shoulderShift = 0.14 * THREE.MathUtils.clamp((tpsCam.currentDist - 0.8) / 1.4, 0, 1);
+
+  const originX = tpsCam.pivot.x + rightX * shoulderShift;
+  const originY = tpsCam.pivot.y;
+  const originZ = tpsCam.pivot.z + rightZ * shoulderShift;
+
+  tpsDirVec.set(dirX, dirY, dirZ).normalize();
+  tpsRaycaster.set(new THREE.Vector3(originX, originY, originZ), tpsDirVec);
+  tpsRaycaster.near = 0.05;
+  tpsRaycaster.far = tpsCam.targetDist + 0.25;
+
+  let safeDist = tpsCam.targetDist;
+  const hits = tpsRaycaster.intersectObjects(cameraObstacleMeshes, false);
+  if (hits.length > 0 && hits[0].distance < safeDist + 0.18) {
+    safeDist = Math.max(0.58, hits[0].distance - 0.18);
+  }
+
+  // 撞牆拉近要迅速避免穿牆，離開牆面時柔和拉回原距離
+  const distLambda = safeDist < tpsCam.currentDist ? 18.0 : 5.5;
+  tpsCam.currentDist = THREE.MathUtils.lerp(tpsCam.currentDist, safeDist, 1 - Math.exp(-distLambda * dt));
+
+  tpsDesiredPos.set(
+    originX + tpsDirVec.x * tpsCam.currentDist,
+    THREE.MathUtils.clamp(originY + tpsDirVec.y * tpsCam.currentDist, 0.34, 2.66),
+    originZ + tpsDirVec.z * tpsCam.currentDist
+  );
+
+  camera.position.copy(tpsDesiredPos);
+  camera.lookAt(
+    tpsCam.pivot.x + rightX * (shoulderShift * 0.45),
+    tpsCam.pivot.y - 0.08,
+    tpsCam.pivot.z + rightZ * (shoulderShift * 0.45)
+  );
+}
+
+function updateThirdPersonPrompt() {
+  if (state.viewMode !== 'tps' || !aiCtrl) return;
+  const near = aiCtrl.findNearestInteraction();
+  if (near) {
+    promptKeyEl.textContent = 'E';
+    promptTextEl.textContent = near.getPrompt();
+    interactPrompt.classList.add('visible');
+    return;
+  }
+  if (aiCtrl.state.isSitting && !aiCtrl.state.autonomous) {
+    promptKeyEl.textContent = 'F';
+    promptTextEl.textContent = '起身離開座位（或按 WASD）';
+    interactPrompt.classList.add('visible');
+    return;
+  }
+  const seat = aiCtrl.findNearestSeat();
+  if (seat) {
+    promptKeyEl.textContent = 'F';
+    promptTextEl.textContent = `坐上${seat.name}`;
+    interactPrompt.classList.add('visible');
+    return;
+  }
+  interactPrompt.classList.remove('visible');
+}
+
+function updateAiBubbleProjection() {
+  if (!aiBubbleEl || !aiHuman || !aiCtrl) return;
+  if (state.viewMode === 'plan' || state.viewMode === 'exterior' || !aiHuman.root.visible) {
+    aiBubbleEl.style.display = 'none';
+    return;
+  }
+  const anchor = new THREE.Vector3(
+    aiHuman.root.position.x,
+    aiCtrl.state.isSitting ? 1.42 : aiCtrl.state.isCrouching ? 1.38 : 1.76,
+    aiHuman.root.position.z
+  );
+  const distToCam = anchor.distanceTo(activeCamera.position);
+  if (distToCam > 18 || distToCam < 0.55) {
+    aiBubbleEl.style.display = 'none';
+    return;
+  }
+  anchor.project(activeCamera);
+  if (anchor.z > 1 || Math.abs(anchor.x) > 1.05 || Math.abs(anchor.y) > 1.05) {
+    aiBubbleEl.style.display = 'none';
+    return;
+  }
+  aiBubbleEl.style.display = 'flex';
+  aiBubbleEl.style.left = `${(anchor.x * 0.5 + 0.5) * window.innerWidth}px`;
+  aiBubbleEl.style.top = `${(-anchor.y * 0.5 + 0.5) * window.innerHeight}px`;
+}
+
 function updateCurrentRoomHUD() {
   if (!state.floorplan) return;
-  const px = camera.position.x;
-  const pz = camera.position.z;
+  const refPos = state.viewMode === 'tps' && aiHuman ? aiHuman.root.position : camera.position;
+  const px = refPos.x;
+  const pz = refPos.z;
   for (const r of state.floorplan.rooms) {
     if (px >= r.x && px <= r.x + r.width && pz >= r.z && pz <= r.z + r.depth) {
       infoRoomEl.textContent = `${r.name}（${r.labelSize}）`;
@@ -3000,11 +3380,87 @@ fpsControls.addEventListener('unlock', () => {
 });
 
 btnEnterFps.addEventListener('click', () => setViewMode('fps', true));
+if (btnEnterTps) btnEnterTps.addEventListener('click', () => setViewMode('tps', false));
 btnEnterOrbit.addEventListener('click', () => setViewMode('orbit', false));
+if (btnEnterExterior) btnEnterExterior.addEventListener('click', () => setViewMode('exterior', false));
 
 btnView.addEventListener('click', () => {
-  setViewMode(state.viewMode === 'fps' ? 'orbit' : 'fps', true);
+  setViewMode(state.viewMode === 'orbit' ? 'fps' : 'orbit', true);
 });
+
+if (btnExterior) {
+  btnExterior.addEventListener('click', () => {
+    setViewMode(state.viewMode === 'exterior' ? 'fps' : 'exterior', true);
+  });
+}
+
+if (btnTps) {
+  btnTps.addEventListener('click', () => {
+    setViewMode(state.viewMode === 'tps' ? 'fps' : 'tps', true);
+  });
+}
+
+if (btnAiToggle) {
+  btnAiToggle.addEventListener('click', () => {
+    if (!aiCtrl) return;
+    aiCtrl.setAutonomous(!aiCtrl.state.autonomous);
+    syncAiHudButtons();
+  });
+}
+
+if (btnAiNext) {
+  btnAiNext.addEventListener('click', () => {
+    if (!aiCtrl) return;
+    aiCtrl.startActivity(null, true);
+    syncAiHudButtons();
+  });
+}
+
+if (aiTaskSelect) {
+  aiTaskSelect.addEventListener('change', (e) => {
+    const taskId = e.target.value;
+    if (!taskId || !aiCtrl) return;
+    aiCtrl.startActivity(taskId, true);
+    syncAiHudButtons();
+    if (state.viewMode === 'fps') {
+      setViewMode('tps', false);
+    }
+    e.target.value = '';
+  });
+}
+
+// 第三人稱滑鼠拖曳環繞鏡頭與滾輪縮放視距
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (state.viewMode !== 'tps') return;
+  if (e.button !== 0 && e.button !== 2) return;
+  tpsCam.isDragging = true;
+  tpsCam.lastPointerX = e.clientX;
+  tpsCam.lastPointerY = e.clientY;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (state.viewMode !== 'tps' || !tpsCam.isDragging) return;
+  const dx = e.clientX - tpsCam.lastPointerX;
+  const dy = e.clientY - tpsCam.lastPointerY;
+  tpsCam.lastPointerX = e.clientX;
+  tpsCam.lastPointerY = e.clientY;
+  tpsCam.yaw -= dx * 0.0068;
+  tpsCam.pitch = THREE.MathUtils.clamp(tpsCam.pitch + dy * 0.0052, -0.18, 0.92);
+});
+
+window.addEventListener('pointerup', () => {
+  tpsCam.isDragging = false;
+});
+
+renderer.domElement.addEventListener(
+  'wheel',
+  (e) => {
+    if (state.viewMode !== 'tps') return;
+    e.preventDefault();
+    tpsCam.targetDist = THREE.MathUtils.clamp(tpsCam.targetDist + e.deltaY * 0.0018, 1.15, 3.6);
+  },
+  { passive: false }
+);
 
 if (btnPlan) {
   btnPlan.addEventListener('click', () => {
@@ -3045,15 +3501,48 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit2') applyDecorStyle('japandi');
   if (code === 'Digit3') applyDecorStyle('luxury');
 
-  if (code === 'KeyC' && state.viewMode === 'fps' && !state.isSitting) {
-    state.isCrouching = !state.isCrouching;
-    const h = state.isCrouching ? EYE_CROUCH : EYE_STAND;
-    infoViewEl.textContent = `第一人稱${state.isCrouching ? '蹲姿' : '遊走'} (${h.toFixed(2)}m)`;
+  if (code === 'KeyC') {
+    if (state.viewMode === 'fps' && !state.isSitting) {
+      state.isCrouching = !state.isCrouching;
+      const h = state.isCrouching ? EYE_CROUCH : EYE_STAND;
+      infoViewEl.textContent = `第一人稱${state.isCrouching ? '蹲姿' : '遊走'} (${h.toFixed(2)}m)`;
+    } else if (state.viewMode === 'tps' && aiCtrl) {
+      aiCtrl.toggleManualCrouch();
+      syncAiHudButtons();
+    }
   }
 
-  if (code === 'KeyE' && currentHitInteract) currentHitInteract.action();
-  if (code === 'KeyF') trySitOrStand();
+  if (code === 'KeyE') {
+    if (state.viewMode === 'fps' && currentHitInteract) {
+      currentHitInteract.action();
+    } else if (state.viewMode === 'tps' && aiCtrl) {
+      aiCtrl.triggerManualInteract();
+      syncAiHudButtons();
+    }
+  }
+
+  if (code === 'KeyF') {
+    if (state.viewMode === 'fps') {
+      trySitOrStand();
+    } else if (state.viewMode === 'tps' && aiCtrl) {
+      aiCtrl.tryManualSitOrStand();
+      syncAiHudButtons();
+    }
+  }
+
   if (code === 'KeyT') cycleTVInches();
+
+  if (code === 'KeyB') {
+    setViewMode(state.viewMode === 'tps' ? 'fps' : 'tps', true);
+  }
+  if (code === 'KeyI' && aiCtrl) {
+    aiCtrl.setAutonomous(!aiCtrl.state.autonomous);
+    syncAiHudButtons();
+  }
+  if (code === 'KeyN' && aiCtrl) {
+    aiCtrl.startActivity(null, true);
+    syncAiHudButtons();
+  }
 
   if (code === 'KeyL') {
     state.lightMode = (state.lightMode + 1) % LIGHT_MODES.length;
@@ -3061,7 +3550,8 @@ window.addEventListener('keydown', (e) => {
     showToast(`燈光模式：${LIGHT_MODES[state.lightMode].name}`);
   }
 
-  if (code === 'KeyV') setViewMode(state.viewMode === 'fps' ? 'orbit' : 'fps', true);
+  if (code === 'KeyV') setViewMode(state.viewMode === 'orbit' ? 'fps' : 'orbit', true);
+  if (code === 'KeyO') setViewMode(state.viewMode === 'exterior' ? 'fps' : 'exterior', true);
   if (code === 'KeyP') setViewMode(state.viewMode === 'plan' ? 'fps' : 'plan', true);
   if (code === 'KeyG') toggleGridAndLabels();
   if (code === 'KeyQ') toggleQuality();
@@ -3122,6 +3612,35 @@ function animate() {
     animatedUpdaters[i](dt, elapsed);
   }
 
+  // 更新 1:1 真實比例 AI 人類與室內尋路互動大腦（全視角持續生動運作！）
+  if (aiCtrl) {
+    if (state.viewMode === 'tps') {
+      const hasMove = state.moveKeys.w || state.moveKeys.s || state.moveKeys.a || state.moveKeys.d;
+      if (hasMove) {
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() < 0.0001) forwardVec.set(0, 0, -1);
+        forwardVec.normalize();
+        rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+        let mx = 0;
+        let mz = 0;
+        if (state.moveKeys.w) { mx += forwardVec.x; mz += forwardVec.z; }
+        if (state.moveKeys.s) { mx -= forwardVec.x; mz -= forwardVec.z; }
+        if (state.moveKeys.d) { mx += rightVec.x; mz += rightVec.z; }
+        if (state.moveKeys.a) { mx -= rightVec.x; mz -= rightVec.z; }
+
+        const speed = (state.moveKeys.shift ? 2.55 : 1.45) * (aiCtrl.state.isCrouching ? 0.62 : 1.0);
+        const wasAuto = aiCtrl.state.autonomous;
+        aiCtrl.moveManual(mx, mz, speed, dt);
+        if (wasAuto) syncAiHudButtons();
+      } else if (!aiCtrl.state.autonomous && !aiCtrl.state.isSitting) {
+        aiCtrl.moveManual(0, 0, 0, dt);
+      }
+    }
+    aiCtrl.update(dt, elapsed);
+  }
+
   if (state.viewMode === 'fps') {
     const hasMove = state.moveKeys.w || state.moveKeys.s || state.moveKeys.a || state.moveKeys.d;
     if (fpsControls.isLocked && hasMove) {
@@ -3149,15 +3668,29 @@ function animate() {
     const targetY = state.isSitting ? EYE_SIT : state.isCrouching ? EYE_CROUCH : EYE_STAND;
     camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 10);
 
+    // 第一人稱時可遇見屋內的 AI 人類；僅在距離過近 (< 0.42m) 時暫隱避免鏡頭穿模
+    if (aiHuman) {
+      const d = Math.hypot(
+        camera.position.x - aiHuman.root.position.x,
+        camera.position.z - aiHuman.root.position.z
+      );
+      aiHuman.root.visible = d > 0.42;
+    }
+
     updateInteractionRaycast();
     updateCurrentRoomHUD();
-  } else if (state.viewMode === 'orbit') {
+  } else if (state.viewMode === 'tps') {
+    updateThirdPersonCamera(dt);
+    updateThirdPersonPrompt();
+    updateCurrentRoomHUD();
+  } else if (state.viewMode === 'orbit' || state.viewMode === 'exterior') {
     orbitControls.update();
   } else if (state.viewMode === 'plan') {
     planControls.update();
   }
 
   updateRoomLabelsProjection();
+  updateAiBubbleProjection();
 
   if (composer && state.highQuality && state.viewMode !== 'plan') {
     composer.render();
@@ -3181,7 +3714,49 @@ async function init() {
     buildDoors(fp);
     buildFurniture(fp);
     updateTVSize(55);
+
+    // 建立 1:1 真實比例精緻 AI 人類並啟動室內尋路互動引擎
+    aiHuman = createDetailedHuman();
+    aiHuman.root.position.set(4.15, 0, 3.65);
+    aiHuman.root.rotation.y = Math.PI;
+    scene.add(aiHuman.root);
+
+    aiBubbleEl = document.createElement('div');
+    aiBubbleEl.className = 'ai-bubble';
+    aiBubbleEl.innerHTML = '<span class="ai-dot"></span><span class="ai-bubble-text">準備探索住宅...</span>';
+    aiBubbleEl.style.display = 'none';
+    labelsLayer.appendChild(aiBubbleEl);
+
+    aiCtrl = createHumanAIController({
+      human: aiHuman,
+      floorplan: fp,
+      staticColliders,
+      doorEntities,
+      interactRegistry,
+      sittableTargets,
+      onStatusChange: (text) => {
+        if (infoAiEl) infoAiEl.textContent = text;
+        if (aiBubbleEl) {
+          const span = aiBubbleEl.querySelector('.ai-bubble-text');
+          if (span) span.textContent = text;
+        }
+      },
+      onToast: (msg) => showToast(msg),
+    });
+
+    // 填充右上角「指派 AI 家具互動」快速選單
+    if (aiTaskSelect) {
+      aiCtrl.activities.forEach((act) => {
+        const opt = document.createElement('option');
+        opt.value = act.id;
+        opt.textContent = `${act.room} · ${act.label}`;
+        aiTaskSelect.appendChild(opt);
+      });
+    }
+    syncAiHudButtons();
+
     applyDecorStyle('modern', true); // 預設以現代極簡風啟動
+    exteriorBackdrop.setViewVisibility(state.viewMode);
 
     const spawn = fp.meta.playerSpawn;
     camera.position.set(spawn.x, EYE_STAND, spawn.z);

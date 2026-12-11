@@ -562,6 +562,82 @@
       font-size: 10.5px;
       color: var(--text-sub);
     }
+
+    /* AI 人類頭頂精緻浮動狀態氣泡 */
+    .ai-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 19, 24, 0.72);
+      border: 1px solid rgba(var(--accent-rgb), 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f4f6fa;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.25px;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+    }
+
+    .ai-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6ee7b7;
+      box-shadow: 0 0 8px rgba(110, 231, 183, 0.9);
+      flex-shrink: 0;
+    }
+
+    /* AI 家具互動快速指派下拉選單 */
+    .ai-select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(16, 19, 24, 0.72);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.18s, background 0.18s;
+    }
+
+    .ai-select:hover,
+    .ai-select:focus {
+      border-color: rgba(var(--accent-rgb), 0.65);
+      background: rgba(24, 28, 36, 0.85);
+    }
+
+    .ai-select option {
+      background: #171a20;
+      color: #f6f7f9;
+    }
+
+    .accent-btn {
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      background: linear-gradient(135deg, rgba(45, 182, 138, 0.88), rgba(28, 128, 108, 0.92));
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 8px 22px rgba(16, 120, 92, 0.35);
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .accent-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
@@ -571,8 +647,8 @@
   <!-- 左上角資訊卡 -->
   <div id="hud-info" class="glass">
     <div class="title-row">
-      <h1>A2 戶型 1:1 寫實模擬器</h1>
-      <span class="badge">790 × 608 cm</span>
+      <h1>東煒玉川 A2-8F 模擬器</h1>
+      <span class="badge">8F · 790 × 608 cm</span>
     </div>
     <div class="info-grid">
       <span class="info-label">裝潢風格</span>
@@ -585,6 +661,8 @@
       <span class="info-val" id="info-light">明亮白天</span>
       <span class="info-label">客廳電視</span>
       <span class="info-val" id="info-tv">55 吋（開啟中）</span>
+      <span class="info-label">AI 人物</span>
+      <span class="info-val" id="info-ai">準備探索住宅...</span>
     </div>
     <div id="tv-advice">沙發眼位視距 251 cm · 建議 55"～65"（完整電視牆寬 228 cm）</div>
   </div>
@@ -638,12 +716,27 @@
     </div>
 
     <div class="btn-grid">
+      <button class="hud-btn" id="btn-tps" title="快捷鍵 B：切換第三人稱視角">B 第三人稱</button>
       <button class="hud-btn" id="btn-view" title="快捷鍵 V">V 上帝剖面</button>
+      <button class="hud-btn" id="btn-exterior" title="快捷鍵 O：檢視東煒玉川 11F 完整建築外觀與 40m 棟距街景">O 建築外觀</button>
       <button class="hud-btn" id="btn-plan" title="快捷鍵 P">P 2D平面圖</button>
       <button class="hud-btn" id="btn-light" title="快捷鍵 L">L 切換燈光</button>
       <button class="hud-btn" id="btn-tv" title="快捷鍵 T">T 電視 55"</button>
       <button class="hud-btn" id="btn-grid" title="快捷鍵 G">G 網格標尺</button>
       <button class="hud-btn active" id="btn-quality" title="快捷鍵 Q：切換光暈與 AO 後製畫質">Q 極致畫質</button>
+      <button class="hud-btn active" id="btn-ai-toggle" title="快捷鍵 I：切換 AI 自主漫遊或手動操控">I AI自主：開</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="section-label">
+        <span>AI 人物互動 (160cm / 40kg)</span>
+        <button class="hud-btn" id="btn-ai-next" style="padding:3px 8px;font-size:10.5px;" title="快捷鍵 N：立即前往下一個家具互動">N 換下個互動</button>
+      </div>
+      <select id="ai-task-select" class="ai-select" title="指定 AI 人物前往指定家具互動">
+        <option value="">指派前往指定家具互動…</option>
+      </select>
     </div>
   </div>
 
@@ -657,15 +750,19 @@
 
   <!-- 底部快捷鍵說明 -->
   <div id="hud-keys" class="glass">
-    <span><b>1 / 2 / 3</b> 切換裝潢風格</span>
+    <span><b>1 / 2 / 3</b> 裝潢風格</span>
+    <span><b>B</b> 第三人稱 AI</span>
+    <span><b>I</b> AI自主/手動</span>
+    <span><b>N</b> 下個互動</span>
     <span><b>WASD</b> 移動</span>
     <span><b>Shift</b> 加速</span>
     <span><b>C</b> 蹲下</span>
     <span><b>E</b> 開關門／家電</span>
-    <span><b>F</b> 試坐</span>
+    <span><b>F</b> 坐下/起身</span>
     <span><b>T</b> 電視尺寸</span>
     <span><b>L</b> 燈光模式</span>
     <span><b>V</b> 3D剖面</span>
+    <span><b>O</b> 建築外觀</span>
     <span><b>P</b> 2D平面圖</span>
     <span><b>G</b> 尺寸標註</span>
   </div>
@@ -673,7 +770,7 @@
   <!-- 啟動／暫停介面 -->
   <div id="start-overlay">
     <div class="overlay-card glass">
-      <h2>A2 戶型 1:1 寫實住宅模擬器</h2>
+      <h2>東煒玉川 A2-8F 1:1 寫實住宅模擬器</h2>
       <p class="subtitle" id="overlay-subtitle">建築微水泥灰階 · 煙燻橡木地板 · 義大利大板岩板與霧黑鋁件</p>
 
       <div class="overlay-style-row" id="overlay-style-row">
@@ -710,13 +807,15 @@
       </div>
 
       <div class="overlay-actions">
+        <button class="accent-btn" id="btn-enter-tps">進入第三人稱 AI 視角</button>
         <button class="primary-btn" id="btn-enter-fps">進入第一人稱體驗</button>
         <button class="secondary-btn" id="btn-enter-orbit">3D 剖面上帝視角</button>
+        <button class="secondary-btn" id="btn-enter-exterior">11F 建築外觀全景</button>
       </div>
       <div class="controls-guide">
-        • <b>1 / 2 / 3 鍵</b>（或右上角按鈕）隨時一鍵切換 <b>現代極簡 / 日系侘寂 / 義式輕奢</b> 全屋裝潢與材質光影<br/>
-        • <b>滑鼠＋WASD</b> 自由漫遊；準心對準按 <b>E</b> 操作全屋 7 扇門、冰箱、瓦斯爐火光、廚衛水龍頭、花灑、馬桶蓋、洗衣機與電視<br/>
-        • 按 <b>T</b> 切換 55"/65"/75" 電視；按 <b>L</b> 切換白天／暖黃夜景／劇院模式；按 <b>F</b> 試坐沙發或床；按 <b>ESC</b> 釋放滑鼠調整日照與風格
+        • <b>第三人稱視角 (B 鍵)</b>：內建 <b>160 cm / 40 kg 精緻 Q 版 AI 人物</b>，可 <b>自主生活 (I 鍵)</b> 自動開門、煮飯、洗衣服、坐沙發看電視與全屋互動，按 <b>WASD</b> 立即接管手動操控，滑鼠左鍵拖曳旋轉鏡頭、滾輪調整視距！<br/>
+        • <b>1 / 2 / 3 鍵</b>（或右上角按鈕）隨時一鍵切換 <b>現代極簡 / 日系侘寂 / 義式輕奢</b> 全屋裝潢與人物穿搭<br/>
+        • <b>E 鍵</b> 操作全屋 7 扇門、冰箱、瓦斯爐火光、廚衛水龍頭、花灑、馬桶蓋、洗衣機與電視；<b>F 鍵</b> 坐上沙發／床／餐椅／書桌椅；<b>N 鍵</b> 指派 AI 立即切換下個家具互動
       </div>
     </div>
   </div>
