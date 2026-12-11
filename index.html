@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A2 戶型 1:1 3D 互動屋模擬器 · 現代溫潤原木極簡風</title>
+  <title>A2 戶型 1:1 寫實 3D 住宅模擬器 · 2026 ArchViz 引擎</title>
   <script type="importmap">
     {
       "imports": {
@@ -14,11 +14,12 @@
   </script>
   <style>
     :root {
-      --glass-bg: rgba(24, 22, 20, 0.56);
-      --glass-border: rgba(255, 246, 232, 0.18);
-      --accent: #e7be89;
-      --text-main: #f8f5ef;
-      --text-sub: #cfc6b8;
+      --glass-bg: rgba(18, 19, 22, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --accent: #d6dce5;
+      --accent-rgb: 214, 220, 229;
+      --text-main: #f6f7f9;
+      --text-sub: #b8bec8;
     }
 
     * {
@@ -32,7 +33,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #171513;
+      background: #101216;
       font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
       color: var(--text-main);
     }
@@ -44,14 +45,14 @@
       inset: 0;
     }
 
-    /* 毛玻璃共用元件 */
+    /* 2026 建築視覺化毛玻璃介面 */
     .glass {
       background: var(--glass-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
       border: 1px solid var(--glass-border);
-      border-radius: 14px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     /* 左上角資訊面板 */
@@ -60,32 +61,34 @@
       top: 16px;
       left: 16px;
       padding: 14px 18px;
-      min-width: 268px;
+      min-width: 280px;
       z-index: 20;
       pointer-events: none;
     }
 
     #hud-info .title-row {
       display: flex;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 6px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
     }
 
     #hud-info h1 {
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.6px;
       color: var(--accent);
     }
 
     #hud-info .badge {
       font-size: 11px;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(231, 190, 137, 0.2);
-      border: 1px solid rgba(231, 190, 137, 0.4);
+      background: rgba(var(--accent-rgb), 0.16);
+      border: 1px solid rgba(var(--accent-rgb), 0.38);
       color: var(--accent);
+      font-variant-numeric: tabular-nums;
     }
 
     .info-grid {
@@ -108,10 +111,11 @@
     #tv-advice {
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px solid rgba(255, 246, 232, 0.12);
-      font-size: 12px;
-      color: #f3d9b1;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11.5px;
+      color: var(--accent);
       line-height: 1.45;
+      opacity: 0.92;
     }
 
     /* 右上角控制面板 */
@@ -120,18 +124,93 @@
       top: 16px;
       right: 16px;
       padding: 14px 16px;
-      width: 258px;
+      width: 286px;
       z-index: 25;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
+    }
+
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      letter-spacing: 0.5px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .section-label span:last-child {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 裝潢風格 3 選 1 切換器 */
+    .style-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .style-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 6px 7px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .style-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      transform: translateY(-1px);
+    }
+
+    .style-btn.active {
+      background: rgba(var(--accent-rgb), 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .style-swatches {
+      display: flex;
+      gap: 3px;
+    }
+
+    .style-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+    }
+
+    .style-key {
+      font-size: 9.5px;
+      opacity: 0.65;
+      font-weight: 500;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
     }
 
     .slider-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12.5px;
+      font-size: 12px;
       margin-bottom: 4px;
     }
 
@@ -150,24 +229,24 @@
     .btn-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 7px;
+      gap: 6px;
     }
 
     .hud-btn {
-      background: rgba(255, 248, 238, 0.08);
-      border: 1px solid rgba(255, 248, 238, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
       color: var(--text-main);
       padding: 7px 8px;
-      border-radius: 9px;
-      font-size: 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
       cursor: pointer;
       transition: background 0.18s, border-color 0.18s, transform 0.1s;
       font-family: inherit;
     }
 
     .hud-btn:hover {
-      background: rgba(231, 190, 137, 0.22);
-      border-color: rgba(231, 190, 137, 0.55);
+      background: rgba(var(--accent-rgb), 0.2);
+      border-color: rgba(var(--accent-rgb), 0.55);
     }
 
     .hud-btn:active {
@@ -175,9 +254,9 @@
     }
 
     .hud-btn.active {
-      background: rgba(231, 190, 137, 0.3);
+      background: rgba(var(--accent-rgb), 0.28);
       border-color: var(--accent);
-      color: #fff8eb;
+      color: #ffffff;
     }
 
     /* 畫面中央準心 */
@@ -185,8 +264,8 @@
       position: fixed;
       top: 50%;
       left: 50%;
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 15;
@@ -202,39 +281,39 @@
     #crosshair::after {
       content: "";
       position: absolute;
-      background: rgba(255, 250, 240, 0.88);
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.75);
       border-radius: 2px;
     }
 
     #crosshair::before {
       width: 14px;
-      height: 2px;
-      top: 8px;
-      left: 2px;
+      height: 1.5px;
+      top: 9.25px;
+      left: 3px;
     }
 
     #crosshair::after {
-      width: 2px;
+      width: 1.5px;
       height: 14px;
-      left: 8px;
-      top: 2px;
+      left: 9.25px;
+      top: 3px;
     }
 
     #crosshair.highlight::before,
     #crosshair.highlight::after {
       background: var(--accent);
-      box-shadow: 0 0 8px rgba(231, 190, 137, 0.9);
+      box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.95);
     }
 
     /* 互動提示膠囊 */
     #interact-prompt {
       position: fixed;
-      bottom: 78px;
+      bottom: 76px;
       left: 50%;
       transform: translateX(-50%) translateY(8px);
       padding: 10px 20px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
       letter-spacing: 0.4px;
       z-index: 20;
@@ -258,9 +337,9 @@
       text-align: center;
       border-radius: 6px;
       background: var(--accent);
-      color: #1f1913;
+      color: #16181c;
       font-weight: 700;
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     /* 系統即時通知 Toast */
@@ -275,7 +354,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
-      color: #fff6e6;
+      color: #ffffff;
     }
 
     #toast.visible {
@@ -290,14 +369,14 @@
       left: 50%;
       transform: translateX(-50%);
       padding: 8px 16px;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-sub);
       z-index: 20;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px 14px;
-      max-width: 94vw;
+      gap: 7px 13px;
+      max-width: 95vw;
       pointer-events: none;
     }
 
@@ -310,9 +389,9 @@
     #start-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(16, 14, 12, 0.58);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(10, 12, 16, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       z-index: 40;
       display: flex;
       align-items: center;
@@ -327,7 +406,7 @@
     }
 
     .overlay-card {
-      max-width: 560px;
+      max-width: 600px;
       width: 100%;
       padding: 28px 30px;
       text-align: center;
@@ -337,37 +416,68 @@
       font-size: 24px;
       color: var(--accent);
       margin-bottom: 6px;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
     }
 
     .overlay-card .subtitle {
       font-size: 13.5px;
       color: var(--text-sub);
+      margin-bottom: 16px;
+    }
+
+    .overlay-style-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
       margin-bottom: 18px;
     }
 
-    .spec-pills {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 20px;
+    .overlay-style-card {
+      padding: 10px 10px 9px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text-main);
     }
 
-    .spec-pill {
-      font-size: 12px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(255, 248, 238, 0.08);
-      border: 1px solid rgba(255, 248, 238, 0.14);
-      color: #f3eadb;
+    .overlay-style-card:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .overlay-style-card.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.2);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .overlay-style-card .os-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .overlay-style-card .os-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .overlay-style-card .os-desc {
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.35;
     }
 
     .overlay-actions {
       display: flex;
       gap: 12px;
       justify-content: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
     }
 
@@ -375,13 +485,13 @@
       padding: 12px 26px;
       border-radius: 12px;
       border: none;
-      background: linear-gradient(135deg, #e7be89, #cfa066);
-      color: #1c1610;
-      font-size: 15px;
+      background: linear-gradient(135deg, #f3f5f8, #c7ced8);
+      color: #14171c;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
-      box-shadow: 0 6px 18px rgba(231, 190, 137, 0.35);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
       transition: transform 0.15s, filter 0.15s;
     }
 
@@ -393,8 +503,8 @@
     .secondary-btn {
       padding: 12px 20px;
       border-radius: 12px;
-      border: 1px solid rgba(255, 246, 232, 0.28);
-      background: rgba(255, 246, 232, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.08);
       color: var(--text-main);
       font-size: 14px;
       font-weight: 600;
@@ -404,17 +514,17 @@
     }
 
     .secondary-btn:hover {
-      background: rgba(255, 246, 232, 0.18);
+      background: rgba(255, 255, 255, 0.16);
     }
 
     .controls-guide {
       text-align: left;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-sub);
-      line-height: 1.7;
-      background: rgba(0, 0, 0, 0.24);
-      padding: 12px 16px;
-      border-radius: 10px;
+      line-height: 1.65;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 12px 15px;
+      border-radius: 11px;
     }
 
     .controls-guide b {
@@ -433,24 +543,24 @@
     .room-tag {
       position: absolute;
       transform: translate(-50%, -50%);
-      background: rgba(20, 18, 16, 0.72);
-      border: 1px solid rgba(231, 190, 137, 0.55);
+      background: rgba(16, 18, 22, 0.78);
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
       border-radius: 8px;
       padding: 4px 9px;
       text-align: center;
       white-space: nowrap;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
     }
 
     .room-tag .r-name {
       font-size: 12px;
       font-weight: 700;
-      color: #f8e6c8;
+      color: #ffffff;
     }
 
     .room-tag .r-dim {
       font-size: 10.5px;
-      color: #d7cfc2;
+      color: var(--text-sub);
     }
   </style>
 </head>
@@ -461,10 +571,12 @@
   <!-- 左上角資訊卡 -->
   <div id="hud-info" class="glass">
     <div class="title-row">
-      <h1>A2 戶型 1:1 互動屋</h1>
+      <h1>A2 戶型 1:1 寫實模擬器</h1>
       <span class="badge">790 × 608 cm</span>
     </div>
     <div class="info-grid">
+      <span class="info-label">裝潢風格</span>
+      <span class="info-val" id="info-style">現代極簡風 Modern</span>
       <span class="info-label">目前空間</span>
       <span class="info-val" id="info-room">客餐廳＋開放廚房</span>
       <span class="info-label">視角模式</span>
@@ -480,18 +592,58 @@
   <!-- 右上角控制面板 -->
   <div id="hud-controls" class="glass">
     <div>
+      <div class="section-label">
+        <span>裝潢風格即時切換</span>
+        <span id="style-hotkey-hint">快捷鍵 1 / 2 / 3</span>
+      </div>
+      <div class="style-switcher" id="style-switcher">
+        <button class="style-btn active" data-style="modern" title="快捷鍵 1：現代極簡風">
+          <div class="style-swatches">
+            <span class="style-dot" style="background:#3f444c"></span>
+            <span class="style-dot" style="background:#8c8379"></span>
+            <span class="style-dot" style="background:#d9d6d0"></span>
+          </div>
+          <span>現代極簡</span>
+          <span class="style-key">[1] Modern</span>
+        </button>
+        <button class="style-btn" data-style="japandi" title="快捷鍵 2：日系侘寂原木風">
+          <div class="style-swatches">
+            <span class="style-dot" style="background:#d9c2a2"></span>
+            <span class="style-dot" style="background:#f1eadf"></span>
+            <span class="style-dot" style="background:#8e7356"></span>
+          </div>
+          <span>日系侘寂</span>
+          <span class="style-key">[2] Japandi</span>
+        </button>
+        <button class="style-btn" data-style="luxury" title="快捷鍵 3：義式輕奢名邸風">
+          <div class="style-swatches">
+            <span class="style-dot" style="background:#4d382b"></span>
+            <span class="style-dot" style="background:#f2efe9"></span>
+            <span class="style-dot" style="background:#cfa866"></span>
+          </div>
+          <span>義式輕奢</span>
+          <span class="style-key">[3] Luxury</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
       <div class="slider-header">
         <span>日照時間軸</span>
         <span id="sun-time-label">10:30</span>
       </div>
       <input type="range" id="sun-slider" min="6" max="18" step="0.25" value="10.5" />
     </div>
+
     <div class="btn-grid">
       <button class="hud-btn" id="btn-view" title="快捷鍵 V">V 上帝剖面</button>
       <button class="hud-btn" id="btn-plan" title="快捷鍵 P">P 2D平面圖</button>
       <button class="hud-btn" id="btn-light" title="快捷鍵 L">L 切換燈光</button>
       <button class="hud-btn" id="btn-tv" title="快捷鍵 T">T 電視 55"</button>
-      <button class="hud-btn" id="btn-grid" title="快捷鍵 G" style="grid-column: span 2;">G 網格與尺寸標尺</button>
+      <button class="hud-btn" id="btn-grid" title="快捷鍵 G">G 網格標尺</button>
+      <button class="hud-btn active" id="btn-quality" title="快捷鍵 Q：切換光暈與 AO 後製畫質">Q 極致畫質</button>
     </div>
   </div>
 
@@ -505,36 +657,66 @@
 
   <!-- 底部快捷鍵說明 -->
   <div id="hud-keys" class="glass">
+    <span><b>1 / 2 / 3</b> 切換裝潢風格</span>
     <span><b>WASD</b> 移動</span>
     <span><b>Shift</b> 加速</span>
     <span><b>C</b> 蹲下</span>
     <span><b>E</b> 開關門／家電</span>
-    <span><b>F</b> 試坐沙發／床</span>
-    <span><b>T</b> 55/65/75" 電視</span>
+    <span><b>F</b> 試坐</span>
+    <span><b>T</b> 電視尺寸</span>
     <span><b>L</b> 燈光模式</span>
     <span><b>V</b> 3D剖面</span>
-    <span><b>P</b> 2D正交平面圖</span>
-    <span><b>G</b> 網格與尺寸標註</span>
+    <span><b>P</b> 2D平面圖</span>
+    <span><b>G</b> 尺寸標註</span>
   </div>
 
   <!-- 啟動／暫停介面 -->
   <div id="start-overlay">
     <div class="overlay-card glass">
-      <h2>A2 戶型 1:1 實景互動模擬器</h2>
-      <p class="subtitle">現代溫潤原木極簡風 · 真實 1 公分精度建築空間與家電操作體驗</p>
-      <div class="spec-pills">
-        <span class="spec-pill">左區 242 cm（次臥＋工作陽台＋天井）</span>
-        <span class="spec-pill">中區 298 × 608 cm（客餐廳＋廚房）</span>
-        <span class="spec-pill">右區 250 cm（主臥＋全套主衛＋半套次衛）</span>
+      <h2>A2 戶型 1:1 寫實住宅模擬器</h2>
+      <p class="subtitle" id="overlay-subtitle">建築微水泥灰階 · 煙燻橡木地板 · 義大利大板岩板與霧黑鋁件</p>
+
+      <div class="overlay-style-row" id="overlay-style-row">
+        <button class="overlay-style-card active" data-style="modern">
+          <div class="os-top">
+            <span class="os-name">1. 現代極簡風</span>
+            <div class="style-swatches">
+              <span class="style-dot" style="background:#3f444c"></span>
+              <span class="style-dot" style="background:#8c8379"></span>
+            </div>
+          </div>
+          <div class="os-desc">大板灰岩板電視牆、煙燻橡木、微水泥與霧黑五金</div>
+        </button>
+        <button class="overlay-style-card" data-style="japandi">
+          <div class="os-top">
+            <span class="os-name">2. 日系侘寂風</span>
+            <div class="style-swatches">
+              <span class="style-dot" style="background:#d9c2a2"></span>
+              <span class="style-dot" style="background:#8e7356"></span>
+            </div>
+          </div>
+          <div class="os-desc">奶油珪藻土弧面、淺橡木原木格柵、亞麻與暖黃藏光</div>
+        </button>
+        <button class="overlay-style-card" data-style="luxury">
+          <div class="os-top">
+            <span class="os-name">3. 義式輕奢風</span>
+            <div class="style-swatches">
+              <span class="style-dot" style="background:#4d382b"></span>
+              <span class="style-dot" style="background:#cfa866"></span>
+            </div>
+          </div>
+          <div class="os-desc">深胡桃魚骨拼地板、爵士白大理石、香檳金與精品絲絨</div>
+        </button>
       </div>
+
       <div class="overlay-actions">
         <button class="primary-btn" id="btn-enter-fps">進入第一人稱體驗</button>
         <button class="secondary-btn" id="btn-enter-orbit">3D 剖面上帝視角</button>
       </div>
       <div class="controls-guide">
-        • <b>滑鼠＋WASD</b> 自由遊走（具滑動防穿牆碰撞，開門後自動解除阻擋）<br/>
-        • 準心對準物件按 <b>E</b>：開關全屋 7 扇門片、冰箱（開門亮燈）、雙口瓦斯爐火光、廚房與衛浴水龍頭、主衛花灑水流、馬桶掀蓋、滾筒洗衣機、客廳電視<br/>
-        • 按 <b>T</b> 即時切換 <b>55" / 65" / 75"</b> 電視實測電視牆比例；靠近沙發或床按 <b>F</b> 試坐體驗真實視線；按 <b>V</b> 切換 3D 剖面視角；按 <b>ESC</b> 可釋放滑鼠操作日照滑桿
+        • <b>1 / 2 / 3 鍵</b>（或右上角按鈕）隨時一鍵切換 <b>現代極簡 / 日系侘寂 / 義式輕奢</b> 全屋裝潢與材質光影<br/>
+        • <b>滑鼠＋WASD</b> 自由漫遊；準心對準按 <b>E</b> 操作全屋 7 扇門、冰箱、瓦斯爐火光、廚衛水龍頭、花灑、馬桶蓋、洗衣機與電視<br/>
+        • 按 <b>T</b> 切換 55"/65"/75" 電視；按 <b>L</b> 切換白天／暖黃夜景／劇院模式；按 <b>F</b> 試坐沙發或床；按 <b>ESC</b> 釋放滑鼠調整日照與風格
       </div>
     </div>
   </div>
