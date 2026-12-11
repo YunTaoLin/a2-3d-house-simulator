@@ -779,6 +779,7 @@ export function buildExteriorBackdrop(scene) {
     const fh = FLOOR_HEIGHT;
     const yc = y0 + fh / 2;
     const is8F = floor === CURRENT_FLOOR;
+    const is7F = floor === CURRENT_FLOOR - 1;
 
     // 挑選該層隨機窗燈材質（創造自然點亮的建築夜景）
     const winMat = (seed) => {
@@ -794,15 +795,16 @@ export function buildExteriorBackdrop(scene) {
       addBox(parent, A_W + 0.24, 0.28, A_D + 0.16, A_CX, y0 + 0.14, A_CZ, mats.stoneLight);
     } else {
       // 8F：鄰戶（A1, A3/A4, 後段梯廳/A5~A7）樓板與天花板（精準繞開 A2 本戶 x=-0.15..8.29, z=-0.75..6.23）
+      // 底部微延至 y = -0.08 與 7F 頂部（y = -0.08）無縫銜接，避免 7F 頂面碰到 A2 室內 y = 0 地板造成 Z-fighting
       // A1 段 (x = -7.35 .. -0.15, z = -0.15 .. 16.20)
-      addBox(parent, 7.20, fh, A_D, -3.75, yc, A_CZ, mats.darkWall);
+      addBox(parent, 7.20, fh + 0.08, A_D, -3.75, yc - 0.04, A_CZ, mats.darkWall);
       // A3 + A4 段 (x = 8.29 .. 23.20, z = -0.15 .. 16.20)
-      addBox(parent, 14.91, fh, A_D, 15.745, yc, A_CZ, mats.darkWall);
+      addBox(parent, 14.91, fh + 0.08, A_D, 15.745, yc - 0.04, A_CZ, mats.darkWall);
       // A2 正後方（z = 8.15 .. 16.20，走廊對面的雙電梯梯廳與 A5/A6 量體）
-      addBox(parent, 8.44, fh, 8.05, 4.07, yc, 12.175, mats.darkWall);
+      addBox(parent, 8.44, fh + 0.08, 8.05, 4.07, yc - 0.04, 12.175, mats.darkWall);
 
-      // A2 玄關門外 8F 飯店式公共走廊（z = 6.23 .. 8.15，讓開大門看到真實走廊！）
-      addBox(parent, 10.0, 0.16, 1.98, 4.07, -0.08, 7.19, mats.corridorFloor);
+      // A2 玄關門外 8F 飯店式公共走廊（z = 6.08 .. 8.15，厚度與 A2 地板一致 5cm，懸於 7F 頂面 y=-0.08 之上無重疊）
+      addBox(parent, 8.44, 0.05, 2.07, 4.07, -0.025, 7.115, mats.corridorFloor);
       addBox(parent, 10.0, 0.14, 1.98, 4.07, 2.92, 7.19, mats.corridorWall);
       // 走廊對面牆面（面向玄關大門）與精緻裝飾門框／電梯門意象
       addBox(parent, 8.6, 2.85, 0.14, 4.07, 1.425, 8.12, mats.corridorWall);
@@ -814,8 +816,8 @@ export function buildExteriorBackdrop(scene) {
       // 8F 樓層腰帶（延伸至 A1、A3、A4 外緣）
       addBox(parent, 7.32, 0.28, A_D + 0.16, -3.81, y0 + 0.14, A_CZ, mats.stoneLight);
       addBox(parent, 15.03, 0.28, A_D + 0.16, 15.805, y0 + 0.14, A_CZ, mats.stoneLight);
-      // A2 本戶下方外緣石材收邊腰帶（在 y = -0.14，讓外牆立面上下連貫！）
-      addBox(parent, 6.34, 0.28, 0.26, 5.12, -0.14, A_FRONT_Z - 0.04, mats.stoneLight);
+      // A2 本戶下方外緣石材收邊腰帶（頂面收在 y = -0.06，位於 A2 地板板底 y = -0.05 下方避免共面）
+      addBox(parent, 6.34, 0.22, 0.26, 5.12, -0.17, A_FRONT_Z - 0.04, mats.stoneLight);
       // A2 本戶面向光陽街實牆外皮石材貼面（精準避開客廳 213cm 窗洞 x=2.80..4.93 與主臥 140cm 窗洞 x=5.70..7.10！）
       addBox(parent, 0.85, 2.85, 0.04, 2.375, 1.425, -0.17, mats.stoneLight); // 客廳窗左側實牆
       addBox(parent, 2.13, 0.72, 0.04, 3.865, 0.36, -0.17, mats.darkWall);    // 客廳窗下牆
@@ -824,14 +826,17 @@ export function buildExteriorBackdrop(scene) {
       addBox(parent, 1.40, 0.78, 0.04, 6.40, 0.39, -0.17, mats.darkWall);     // 主臥窗下牆
       addBox(parent, 1.40, 0.50, 0.04, 6.40, 2.60, -0.17, mats.stoneLight);   // 主臥窗過梁
       addBox(parent, 1.19, 2.85, 0.04, 7.695, 1.425, -0.17, mats.stoneLight); // 主臥右側角柱牆
-      // 8F 天井底板前緣石材收邊
-      addBox(parent, 2.10, 0.22, 0.14, 0.90, -0.11, -0.75, mats.stoneLight);
+      // 8F 天井底板前緣石材收邊（頂面收在 y = -0.06，避開天井地板 y = -0.05..0.00）
+      addBox(parent, 2.10, 0.18, 0.14, 0.90, -0.15, -0.75, mats.stoneLight);
     }
 
     // (B) 非 8F 完整主體深灰凹牆量體 + 各戶開窗與陽台欄杆（完全還原東煒玉川立面韻律！）
     if (!is8F) {
-      // 主體深灰建築量體（比石材框微微內退 0.18m，營造圖 4、圖 5 的深邃建築立體感！）
-      addBox(parent, A_W - 0.12, fh - 0.28, A_D - 0.26, A_CX, yc + 0.14, A_CZ + 0.06, mats.darkWall);
+      // 主體深灰建築量體（7F 頂面退至 y = -0.08，徹底避開 8F A2 室內與走廊地板 y = -0.05..0.00 防 Z-fighting！）
+      const coreTopClearance = is7F ? 0.08 : 0;
+      const coreH = fh - 0.28 - coreTopClearance;
+      const coreY = y0 + 0.28 + coreH / 2;
+      addBox(parent, A_W - 0.12, coreH, A_D - 0.26, A_CX, coreY, A_CZ + 0.06, mats.darkWall);
 
       // A2 正下方 (1..7F) 與正上方 (9..11F) 精準對應本戶的陽台天井開口與雙大窗！
       // A2 陽台深灰玻璃欄杆（x = 0.0..1.95, z = -0.75..0.96 內凹意象）
@@ -886,7 +891,12 @@ export function buildExteriorBackdrop(scene) {
         : px === -7.10 || px === 22.95 || px === 8.29 || px === -0.15
           ? 0.56
           : 0.36;
-      addBox(parent, width, fh, depth, finalX, yc, pz, mats.stoneLight);
+      // 7F 位於 A2 範圍內的柱頂退至 y = -0.06，避免與 8F 天井底板或收邊腰帶在 y = 0 共面
+      const trim7FTop = is7F && px >= -0.2 && px <= 8.35 ? 0.06 : 0;
+      const extend8FBot = is8F && !isLeftLightwellPillar && px >= 2.0 && px <= 8.35 ? 0.06 : 0;
+      const pillarH = fh - trim7FTop + extend8FBot;
+      const pillarY = yc - trim7FTop / 2 - extend8FBot / 2;
+      addBox(parent, width, pillarH, depth, finalX, pillarY, pz, mats.stoneLight);
     });
 
     // (E) 東煒玉川招牌「暖柚木色垂直金屬格柵飾帶」（對照圖 4、圖 5 兩側與陽台旁！）

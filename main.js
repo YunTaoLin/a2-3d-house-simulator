@@ -156,8 +156,8 @@ scene.environmentIntensity = 0.72;
 const skyDome = createSkyDome(scene);
 const exteriorBackdrop = buildExteriorBackdrop(scene);
 
-// 攝影機設定（遠裁面 360m，完整呈現 8F 窗外 40m 對面 14F 社區與遠景都市天際線）
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 360);
+// 攝影機設定（近裁面 0.10m 兼顧室內近看與高深度緩衝精度，遠裁面 360m 呈現 8F 窗外 40m 對面 14F 社區與遠景天際線）
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 360);
 
 function createOrthoCamera() {
   const aspect = window.innerWidth / window.innerHeight;
