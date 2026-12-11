@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A2 戶型 1:1 3D 互動屋模擬器 · 現代溫潤原木極簡風</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --glass-bg: rgba(24, 22, 20, 0.56);
+      --glass-border: rgba(255, 246, 232, 0.18);
+      --accent: #e7be89;
+      --text-main: #f8f5ef;
+      --text-sub: #cfc6b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #171513;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+      color: var(--text-main);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+    }
+
+    /* 毛玻璃共用元件 */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    /* 左上角資訊面板 */
+    #hud-info {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      padding: 14px 18px;
+      min-width: 268px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #hud-info .title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    #hud-info h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+
+    #hud-info .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(231, 190, 137, 0.2);
+      border: 1px solid rgba(231, 190, 137, 0.4);
+      color: var(--accent);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .info-label {
+      color: var(--text-sub);
+    }
+
+    .info-val {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    #tv-advice {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 246, 232, 0.12);
+      font-size: 12px;
+      color: #f3d9b1;
+      line-height: 1.45;
+    }
+
+    /* 右上角控制面板 */
+    #hud-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      padding: 14px 16px;
+      width: 258px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+
+    .slider-header span:last-child {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .hud-btn {
+      background: rgba(255, 248, 238, 0.08);
+      border: 1px solid rgba(255, 248, 238, 0.16);
+      color: var(--text-main);
+      padding: 7px 8px;
+      border-radius: 9px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.1s;
+      font-family: inherit;
+    }
+
+    .hud-btn:hover {
+      background: rgba(231, 190, 137, 0.22);
+      border-color: rgba(231, 190, 137, 0.55);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hud-btn.active {
+      background: rgba(231, 190, 137, 0.3);
+      border-color: var(--accent);
+      color: #fff8eb;
+    }
+
+    /* 畫面中央準心 */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    #crosshair.visible {
+      opacity: 1;
+    }
+
+    #crosshair::before,
+    #crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 250, 240, 0.88);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+      border-radius: 2px;
+    }
+
+    #crosshair::before {
+      width: 14px;
+      height: 2px;
+      top: 8px;
+      left: 2px;
+    }
+
+    #crosshair::after {
+      width: 2px;
+      height: 14px;
+      left: 8px;
+      top: 2px;
+    }
+
+    #crosshair.highlight::before,
+    #crosshair.highlight::after {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(231, 190, 137, 0.9);
+    }
+
+    /* 互動提示膠囊 */
+    #interact-prompt {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.4px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s, transform 0.16s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #interact-prompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .key-cap {
+      display: inline-block;
+      min-width: 24px;
+      padding: 2px 7px;
+      text-align: center;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #1f1913;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+
+    /* 系統即時通知 Toast */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 9px 18px;
+      font-size: 13px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      color: #fff6e6;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 底部快捷鍵列 */
+    #hud-keys {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      font-size: 12px;
+      color: var(--text-sub);
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      max-width: 94vw;
+      pointer-events: none;
+    }
+
+    #hud-keys b {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 啟動／暫停毛玻璃遮罩 */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 14, 12, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.25s;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 30px;
+      text-align: center;
+    }
+
+    .overlay-card h2 {
+      font-size: 24px;
+      color: var(--accent);
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .overlay-card .subtitle {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+    }
+
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .spec-pill {
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 248, 238, 0.08);
+      border: 1px solid rgba(255, 248, 238, 0.14);
+      color: #f3eadb;
+    }
+
+    .overlay-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #e7be89, #cfa066);
+      color: #1c1610;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 6px 18px rgba(231, 190, 137, 0.35);
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .secondary-btn {
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 246, 232, 0.28);
+      background: rgba(255, 246, 232, 0.09);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 246, 232, 0.18);
+    }
+
+    .controls-guide {
+      text-align: left;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      line-height: 1.7;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 12px 16px;
+      border-radius: 10px;
+    }
+
+    .controls-guide b {
+      color: var(--accent);
+    }
+
+    /* 3D 房間懸浮標籤（G 鍵切換） */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+
+    .room-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(20, 18, 16, 0.72);
+      border: 1px solid rgba(231, 190, 137, 0.55);
+      border-radius: 8px;
+      padding: 4px 9px;
+      text-align: center;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+
+    .room-tag .r-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8e6c8;
+    }
+
+    .room-tag .r-dim {
+      font-size: 10.5px;
+      color: #d7cfc2;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <!-- 左上角資訊卡 -->
+  <div id="hud-info" class="glass">
+    <div class="title-row">
+      <h1>A2 戶型 1:1 互動屋</h1>
+      <span class="badge">790 × 608 cm</span>
+    </div>
+    <div class="info-grid">
+      <span class="info-label">目前空間</span>
+      <span class="info-val" id="info-room">客餐廳＋開放廚房</span>
+      <span class="info-label">視角模式</span>
+      <span class="info-val" id="info-view">第一人稱遊走 (1.65m)</span>
+      <span class="info-label">燈光氛圍</span>
+      <span class="info-val" id="info-light">明亮白天</span>
+      <span class="info-label">客廳電視</span>
+      <span class="info-val" id="info-tv">55 吋（開啟中）</span>
+    </div>
+    <div id="tv-advice">沙發眼位視距 251 cm · 建議 55"～65"（牆寬 125 cm）</div>
+  </div>
+
+  <!-- 右上角控制面板 -->
+  <div id="hud-controls" class="glass">
+    <div>
+      <div class="slider-header">
+        <span>日照時間軸</span>
+        <span id="sun-time-label">10:30</span>
+      </div>
+      <input type="range" id="sun-slider" min="6" max="18" step="0.25" value="10.5" />
+    </div>
+    <div class="btn-grid">
+      <button class="hud-btn" id="btn-view" title="快捷鍵 V">V 上帝剖面</button>
+      <button class="hud-btn" id="btn-light" title="快捷鍵 L">L 切換燈光</button>
+      <button class="hud-btn" id="btn-tv" title="快捷鍵 T">T 電視 55"</button>
+      <button class="hud-btn" id="btn-grid" title="快捷鍵 G">G 網格標尺</button>
+    </div>
+  </div>
+
+  <!-- 中央準心與互動提示 -->
+  <div id="crosshair"></div>
+  <div id="interact-prompt" class="glass">
+    <span class="key-cap" id="prompt-key">E</span>
+    <span id="prompt-text">互動提示</span>
+  </div>
+  <div id="toast" class="glass"></div>
+
+  <!-- 底部快捷鍵說明 -->
+  <div id="hud-keys" class="glass">
+    <span><b>WASD</b> 移動</span>
+    <span><b>Shift</b> 加速</span>
+    <span><b>C</b> 蹲下</span>
+    <span><b>E</b> 開關門／家電</span>
+    <span><b>F</b> 試坐沙發／床</span>
+    <span><b>T</b> 55/65/75" 電視</span>
+    <span><b>L</b> 燈光模式</span>
+    <span><b>V</b> 第一人稱／3D剖面</span>
+    <span><b>G</b> 網格與尺寸標註</span>
+  </div>
+
+  <!-- 啟動／暫停介面 -->
+  <div id="start-overlay">
+    <div class="overlay-card glass">
+      <h2>A2 戶型 1:1 實景互動模擬器</h2>
+      <p class="subtitle">現代溫潤原木極簡風 · 真實 1 公分精度建築空間與家電操作體驗</p>
+      <div class="spec-pills">
+        <span class="spec-pill">左區 242 cm（次臥＋工作陽台＋天井）</span>
+        <span class="spec-pill">中區 298 × 608 cm（客餐廳＋廚房）</span>
+        <span class="spec-pill">右區 250 cm（主臥＋全套主衛＋半套次衛）</span>
+      </div>
+      <div class="overlay-actions">
+        <button class="primary-btn" id="btn-enter-fps">進入第一人稱體驗</button>
+        <button class="secondary-btn" id="btn-enter-orbit">3D 剖面上帝視角</button>
+      </div>
+      <div class="controls-guide">
+        • <b>滑鼠＋WASD</b> 自由遊走（具滑動防穿牆碰撞，開門後自動解除阻擋）<br/>
+        • 準心對準物件按 <b>E</b>：開關全屋 7 扇門片、冰箱（開門亮燈）、雙口瓦斯爐火光、廚房與衛浴水龍頭、主衛花灑水流、馬桶掀蓋、滾筒洗衣機、客廳電視<br/>
+        • 按 <b>T</b> 即時切換 <b>55" / 65" / 75"</b> 電視實測電視牆比例；靠近沙發或床按 <b>F</b> 試坐體驗真實視線；按 <b>V</b> 切換 3D 剖面視角；按 <b>ESC</b> 可釋放滑鼠操作日照滑桿
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
