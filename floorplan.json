@@ -1,6 +1,6 @@
 {
   "meta": {
-    "unitName": "A2 戶型（現代溫潤原木極簡風）",
+    "unitName": "A2 戶型（東煒玉川 1:1 建商實測精準版）",
     "unit": "meters",
     "scale": "1:1",
     "totalInteriorWidth": 7.90,
@@ -9,11 +9,11 @@
     "ceilingHeight": 2.85,
     "exteriorWallThickness": 0.15,
     "interiorWallThickness": 0.12,
-    "bathroomPartitionThickness": 0.15,
+    "bathroomPartitionThickness": 0.14,
     "northAngleDeg": 0,
     "playerSpawn": {
-      "x": 4.12,
-      "z": 5.55,
+      "x": 4.45,
+      "z": 5.50,
       "yawDeg": 0
     },
     "zonesSummary": {
@@ -32,13 +32,39 @@
       "x": 2.54,
       "z": 0.00,
       "width": 2.98,
-      "depth": 6.08,
+      "depth": 5.64,
       "floorType": "wood",
       "hasCeiling": true,
       "lights": [
         { "x": 4.03, "z": 1.45, "intensity": 1.25, "name": "餐廳吊燈" },
-        { "x": 4.03, "z": 4.65, "intensity": 1.35, "name": "客廳主燈" }
+        { "x": 4.18, "z": 4.65, "intensity": 1.35, "name": "客廳主燈" }
       ]
+    },
+    {
+      "id": "entry_foyer",
+      "name": "玄關落塵區",
+      "labelSize": "玄關入口",
+      "x": 3.45,
+      "z": 5.64,
+      "width": 2.07,
+      "depth": 0.44,
+      "floorType": "wood",
+      "hasCeiling": true,
+      "hideLabel": true,
+      "lights": []
+    },
+    {
+      "id": "fridge_alcove",
+      "name": "冰箱專屬凹槽",
+      "labelSize": "冰箱凹槽",
+      "x": 2.10,
+      "z": 0.00,
+      "width": 0.44,
+      "depth": 0.96,
+      "floorType": "wood",
+      "hasCeiling": true,
+      "hideLabel": true,
+      "lights": []
     },
     {
       "id": "master_bedroom",
@@ -87,7 +113,7 @@
       "name": "次臥室",
       "labelSize": "242 × 285 cm",
       "x": 0.00,
-      "z": 2.80,
+      "z": 2.79,
       "width": 2.42,
       "depth": 2.85,
       "floorType": "wood",
@@ -100,14 +126,14 @@
       "id": "balcony",
       "name": "工作陽台",
       "labelSize": "228 × 155 cm",
-      "x": 0.14,
-      "z": 1.10,
-      "width": 2.28,
+      "x": 0.00,
+      "z": 1.09,
+      "width": 2.42,
       "depth": 1.55,
       "floorType": "balcony_tile",
       "hasCeiling": true,
       "lights": [
-        { "x": 1.28, "z": 1.88, "intensity": 0.75, "name": "陽台壁燈" }
+        { "x": 1.21, "z": 1.86, "intensity": 0.75, "name": "陽台壁燈" }
       ]
     },
     {
@@ -116,8 +142,8 @@
       "labelSize": "外部天井 (Void)",
       "x": 0.00,
       "z": -0.75,
-      "width": 2.42,
-      "depth": 1.73,
+      "width": 1.95,
+      "depth": 1.72,
       "floorType": "concrete",
       "hasCeiling": false,
       "lights": []
@@ -126,38 +152,38 @@
   "walls": [
     {
       "id": "north_ext_center_left",
-      "desc": "客餐廳北外牆左段（冰箱後方至窗左緣）",
-      "x": 2.42, "z": -0.15, "w": 1.03, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "desc": "客餐廳北外牆左段（完整包覆冰箱凹槽北側至 213 cm 大窗左緣）",
+      "x": 1.95, "z": -0.15, "w": 0.85, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "north_ext_center_win_sill",
-      "desc": "客餐廳北外牆大窗窗台",
-      "x": 3.45, "z": -0.15, "w": 1.60, "d": 0.15, "y": 0, "h": 0.72, "type": "exterior"
+      "desc": "客餐廳北外牆 213 cm 大窗窗台",
+      "x": 2.80, "z": -0.15, "w": 2.13, "d": 0.15, "y": 0, "h": 0.72, "type": "exterior"
     },
     {
       "id": "north_ext_center_win_lintel",
-      "desc": "客餐廳北外牆大窗過梁",
-      "x": 3.45, "z": -0.15, "w": 1.60, "d": 0.15, "y": 2.35, "h": 0.50, "type": "exterior"
+      "desc": "客餐廳北外牆 213 cm 大窗過梁",
+      "x": 2.80, "z": -0.15, "w": 2.13, "d": 0.15, "y": 2.35, "h": 0.50, "type": "exterior"
     },
     {
       "id": "north_ext_center_right",
-      "desc": "客餐廳北外牆右段至主臥窗左緣",
-      "x": 5.05, "z": -0.15, "w": 1.20, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "desc": "客餐廳北外牆右段（廚房後方至主臥窗左緣）",
+      "x": 4.93, "z": -0.15, "w": 0.77, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "north_ext_master_win_sill",
       "desc": "主臥北外牆窗台",
-      "x": 6.25, "z": -0.15, "w": 1.40, "d": 0.15, "y": 0, "h": 0.78, "type": "exterior"
+      "x": 5.70, "z": -0.15, "w": 1.40, "d": 0.15, "y": 0, "h": 0.78, "type": "exterior"
     },
     {
       "id": "north_ext_master_win_lintel",
       "desc": "主臥北外牆窗過梁",
-      "x": 6.25, "z": -0.15, "w": 1.40, "d": 0.15, "y": 2.35, "h": 0.50, "type": "exterior"
+      "x": 5.70, "z": -0.15, "w": 1.40, "d": 0.15, "y": 2.35, "h": 0.50, "type": "exterior"
     },
     {
       "id": "north_ext_master_right",
-      "desc": "主臥北外牆右角",
-      "x": 7.65, "z": -0.15, "w": 0.64, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "desc": "主臥北外牆右段（對齊建商原圖右角柱）",
+      "x": 7.10, "z": -0.15, "w": 1.19, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
 
     {
@@ -169,142 +195,121 @@
     {
       "id": "south_ext_right",
       "desc": "次衛浴及玄關大門右側南外牆",
-      "x": 4.60, "z": 6.08, "w": 3.54, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "x": 5.00, "z": 6.08, "w": 3.14, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "south_ext_entry_lintel",
-      "desc": "玄關大門上方過梁",
-      "x": 3.65, "z": 6.08, "w": 0.95, "d": 0.15, "y": 2.10, "h": 0.75, "type": "exterior"
+      "desc": "玄關大門上方過梁（寬 100 cm）",
+      "x": 4.00, "z": 6.08, "w": 1.00, "d": 0.15, "y": 2.10, "h": 0.75, "type": "exterior"
     },
     {
-      "id": "south_ext_left",
-      "desc": "玄關大門左側南外牆",
-      "x": 2.42, "z": 6.08, "w": 1.23, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "id": "south_ext_entry_left",
+      "desc": "玄關大門左側南外牆（至沙發右緣轉折牆）",
+      "x": 3.30, "z": 6.08, "w": 0.70, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
-      "id": "south_ext_step_connector",
-      "desc": "玄關左下角銜接次臥南牆轉折外牆",
-      "x": 2.42, "z": 5.65, "w": 0.12, "d": 0.43, "y": 0, "h": 2.85, "type": "exterior"
+      "id": "south_ext_entry_step",
+      "desc": "玄關左側轉折垂直外牆（緊貼沙發右前緣往南凸出 44 cm）",
+      "x": 3.30, "z": 5.64, "w": 0.15, "d": 0.44, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
-      "id": "south_ext_sec_bed",
-      "desc": "次臥室南外牆",
-      "x": -0.15, "z": 5.65, "w": 2.69, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "id": "south_ext_sec_and_sofa",
+      "desc": "次臥室南外牆一路延伸緊貼客廳沙發底端",
+      "x": -0.15, "z": 5.64, "w": 3.60, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
 
     {
-      "id": "west_ext_sec_bed",
-      "desc": "次臥室左側外牆",
-      "x": -0.15, "z": 2.65, "w": 0.15, "d": 3.00, "y": 0, "h": 2.85, "type": "exterior"
-    },
-    {
-      "id": "west_ext_balcony_thick",
-      "desc": "工作陽台左側結構外牆柱（使陽台淨寬精準 228 cm）",
-      "x": -0.15, "z": 0.98, "w": 0.29, "d": 1.67, "y": 0, "h": 2.85, "type": "exterior"
-    },
-    {
-      "id": "west_ext_lightwell",
-      "desc": "天井左側外牆",
-      "x": -0.15, "z": -0.90, "w": 0.15, "d": 1.88, "y": 0, "h": 2.85, "type": "exterior"
+      "id": "west_ext_full",
+      "desc": "全戶左側筆直外牆（天井＋工作陽台＋次臥室一體拉齊）",
+      "x": -0.15, "z": -0.90, "w": 0.15, "d": 6.54, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "north_ext_lightwell",
       "desc": "天井北側圍牆",
-      "x": -0.15, "z": -0.90, "w": 2.72, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "x": -0.15, "z": -0.90, "w": 2.25, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "east_lightwell_wall",
-      "desc": "天井右側分隔牆（連接冰箱北外牆）",
-      "x": 2.42, "z": -0.75, "w": 0.15, "d": 0.60, "y": 0, "h": 2.85, "type": "exterior"
+      "desc": "天井右側分隔牆（即冰箱凹槽西側背牆，精準位於 x=1.95..2.10）",
+      "x": 1.95, "z": -0.75, "w": 0.15, "d": 1.71, "y": 0, "h": 2.85, "type": "exterior"
     },
 
     {
       "id": "balcony_north_parapet",
-      "desc": "工作陽台上方矮牆（接外部天井）",
-      "x": 0.14, "z": 0.98, "w": 2.28, "d": 0.12, "y": 0, "h": 1.05, "type": "exterior"
+      "desc": "工作陽台上方左段矮牆（面對外部天井採光口，寬 195 cm）",
+      "x": 0.00, "z": 0.96, "w": 1.95, "d": 0.13, "y": 0, "h": 1.05, "type": "exterior"
+    },
+    {
+      "id": "fridge_alcove_south_wall",
+      "desc": "冰箱凹槽南側全高實牆（分隔冰箱凹槽與工作陽台，精準對齊建商圖）",
+      "x": 1.95, "z": 0.96, "w": 0.59, "d": 0.13, "y": 0, "h": 2.85, "type": "exterior"
     },
 
     {
       "id": "balcony_sec_bed_wall_left",
       "desc": "工作陽台與次臥室分隔牆左段",
-      "x": 0.00, "z": 2.65, "w": 0.65, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "x": 0.00, "z": 2.64, "w": 0.57, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
     {
       "id": "balcony_sec_bed_win_sill",
       "desc": "工作陽台與次臥室半腰窗窗台（絕不可為門）",
-      "x": 0.65, "z": 2.65, "w": 1.30, "d": 0.15, "y": 0, "h": 1.00, "type": "exterior"
+      "x": 0.57, "z": 2.64, "w": 1.25, "d": 0.15, "y": 0, "h": 1.00, "type": "exterior"
     },
     {
       "id": "balcony_sec_bed_win_lintel",
       "desc": "工作陽台與次臥室半腰窗過梁",
-      "x": 0.65, "z": 2.65, "w": 1.30, "d": 0.15, "y": 2.15, "h": 0.70, "type": "exterior"
+      "x": 0.57, "z": 2.64, "w": 1.25, "d": 0.15, "y": 2.15, "h": 0.70, "type": "exterior"
     },
     {
       "id": "balcony_sec_bed_wall_right",
       "desc": "工作陽台與次臥室分隔牆右段",
-      "x": 1.95, "z": 2.65, "w": 0.47, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
+      "x": 1.82, "z": 2.64, "w": 0.60, "d": 0.15, "y": 0, "h": 2.85, "type": "exterior"
     },
 
     {
-      "id": "part_left_center_top",
-      "desc": "左／中隔間牆最上段（冰箱左壁至陽台門上緣）",
-      "x": 2.42, "z": 0.00, "w": 0.12, "d": 1.75, "y": 0, "h": 2.85, "type": "interior"
+      "id": "part_balcony_fixed_win_sill",
+      "desc": "陽台落地側窗矮檻（冰箱凹槽下緣至陽台門上緣）",
+      "x": 2.42, "z": 1.09, "w": 0.12, "d": 0.61, "y": 0, "h": 0.30, "type": "interior"
     },
     {
-      "id": "part_balcony_door_lintel",
-      "desc": "陽台單開門過梁",
-      "x": 2.42, "z": 1.75, "w": 0.12, "d": 0.80, "y": 2.10, "h": 0.75, "type": "interior"
+      "id": "part_balcony_opening_lintel",
+      "desc": "陽台落地門窗統一上方過梁（涵蓋側窗與陽台單開門）",
+      "x": 2.42, "z": 1.09, "w": 0.12, "d": 1.41, "y": 2.10, "h": 0.75, "type": "interior"
     },
     {
       "id": "part_left_center_mid",
       "desc": "陽台門與次臥門之間的結構柱牆",
-      "x": 2.42, "z": 2.55, "w": 0.12, "d": 0.33, "y": 0, "h": 2.85, "type": "interior"
+      "x": 2.42, "z": 2.50, "w": 0.12, "d": 0.32, "y": 0, "h": 2.85, "type": "interior"
     },
     {
       "id": "part_sec_bed_door_lintel",
-      "desc": "次臥室門過梁",
-      "x": 2.42, "z": 2.88, "w": 0.12, "d": 0.90, "y": 2.10, "h": 0.75, "type": "interior"
+      "desc": "次臥室門過梁（寬 90 cm）",
+      "x": 2.42, "z": 2.82, "w": 0.12, "d": 0.90, "y": 2.10, "h": 0.75, "type": "interior"
     },
     {
       "id": "part_left_center_bottom",
       "desc": "客廳沙發背牆／次臥室右牆",
-      "x": 2.42, "z": 3.78, "w": 0.12, "d": 1.87, "y": 0, "h": 2.85, "type": "interior"
-    },
-
-    {
-      "id": "fridge_alcove_divider",
-      "desc": "餐廳左上角冰箱獨立凹槽下緣收邊隔板牆",
-      "x": 2.54, "z": 0.80, "w": 0.72, "d": 0.08, "y": 0, "h": 2.85, "type": "interior"
+      "x": 2.42, "z": 3.72, "w": 0.12, "d": 1.92, "y": 0, "h": 2.85, "type": "interior"
     },
 
     {
       "id": "part_center_right_kitchen",
       "desc": "廚房流理台背牆／主臥室左牆上段",
-      "x": 5.52, "z": 0.00, "w": 0.12, "d": 2.10, "y": 0, "h": 2.85, "type": "interior"
+      "x": 5.52, "z": 0.00, "w": 0.12, "d": 2.14, "y": 0, "h": 2.85, "type": "interior"
     },
     {
       "id": "part_master_door_lintel",
-      "desc": "主臥室門過梁",
-      "x": 5.52, "z": 2.10, "w": 0.12, "d": 0.90, "y": 2.10, "h": 0.75, "type": "interior"
+      "desc": "主臥室門過梁（寬 90 cm）",
+      "x": 5.52, "z": 2.14, "w": 0.12, "d": 0.90, "y": 2.10, "h": 0.75, "type": "interior"
     },
     {
-      "id": "part_master_bath_pillar",
-      "desc": "主臥門與主衛浴門之間隔牆段",
-      "x": 5.52, "z": 3.00, "w": 0.12, "d": 0.28, "y": 0, "h": 2.85, "type": "interior"
-    },
-    {
-      "id": "part_master_bath_door_lintel",
-      "desc": "主衛浴門過梁",
-      "x": 5.52, "z": 3.28, "w": 0.12, "d": 0.75, "y": 2.10, "h": 0.75, "type": "interior"
-    },
-    {
-      "id": "part_tv_wall",
-      "desc": "客廳電視實牆（主衛浴與次衛浴門之間，寬 125 cm）",
-      "x": 5.52, "z": 4.03, "w": 0.12, "d": 1.25, "y": 0, "h": 2.85, "type": "interior"
+      "id": "part_tv_wall_full",
+      "desc": "客廳完整電視實牆（主臥門至次衛浴門之間連續實牆，寬 224 cm）",
+      "x": 5.52, "z": 3.04, "w": 0.12, "d": 2.24, "y": 0, "h": 2.85, "type": "interior"
     },
     {
       "id": "part_half_bath_door_lintel",
-      "desc": "次衛浴門過梁",
+      "desc": "次衛浴門過梁（寬 75 cm）",
       "x": 5.52, "z": 5.28, "w": 0.12, "d": 0.75, "y": 2.10, "h": 0.75, "type": "interior"
     },
     {
@@ -314,9 +319,19 @@
     },
 
     {
-      "id": "part_master_bed_bath",
-      "desc": "主臥室與主衛浴隔間牆（厚 15 cm）",
-      "x": 5.64, "z": 3.08, "w": 2.50, "d": 0.15, "y": 0, "h": 2.85, "type": "interior"
+      "id": "part_master_bed_bath_left_trim",
+      "desc": "主臥／主衛浴隔間牆左端門框收邊柱",
+      "x": 5.64, "z": 3.08, "w": 0.05, "d": 0.15, "y": 0, "h": 2.85, "type": "interior"
+    },
+    {
+      "id": "part_master_bath_door_lintel",
+      "desc": "主衛浴套房門過梁（寬 75 cm，從主臥室進入主衛浴）",
+      "x": 5.69, "z": 3.08, "w": 0.75, "d": 0.15, "y": 2.10, "h": 0.75, "type": "interior"
+    },
+    {
+      "id": "part_master_bed_bath_right",
+      "desc": "主臥室與主衛浴隔間牆右段（厚 15 cm，緊貼主臥衣櫃背面）",
+      "x": 6.44, "z": 3.08, "w": 1.70, "d": 0.15, "y": 0, "h": 2.85, "type": "interior"
     },
     {
       "id": "part_master_half_bath",
@@ -327,52 +342,57 @@
   "windows": [
     {
       "id": "win_living_north",
-      "name": "客餐廳北側對外大窗",
-      "x": 3.45, "z": -0.075, "width": 1.60, "sillY": 0.72, "height": 1.63, "orientation": "horizontal", "style": "sliding_double"
+      "name": "客餐廳北側 213 cm 對外大窗",
+      "x": 2.80, "z": -0.075, "width": 2.13, "sillY": 0.72, "height": 1.63, "orientation": "horizontal", "style": "sliding_double"
     },
     {
       "id": "win_master_north",
       "name": "主臥室北側對外窗",
-      "x": 6.25, "z": -0.075, "width": 1.40, "sillY": 0.78, "height": 1.57, "orientation": "horizontal", "style": "sliding_double"
+      "x": 5.70, "z": -0.075, "width": 1.40, "sillY": 0.78, "height": 1.57, "orientation": "horizontal", "style": "sliding_double"
     },
     {
       "id": "win_sec_bed_balcony",
       "name": "次臥室與工作陽台半腰窗",
-      "x": 0.65, "z": 2.725, "width": 1.30, "sillY": 1.00, "height": 1.15, "orientation": "horizontal", "style": "half_window"
+      "x": 0.57, "z": 2.715, "width": 1.25, "sillY": 1.00, "height": 1.15, "orientation": "horizontal", "style": "half_window"
+    },
+    {
+      "id": "win_balcony_side_glass",
+      "name": "陽台落地採光側窗",
+      "x": 2.48, "z": 1.09, "width": 0.61, "sillY": 0.30, "height": 1.80, "orientation": "vertical", "style": "fixed_glass"
     }
   ],
   "railings": [
     {
       "id": "balcony_railing",
       "name": "工作陽台對天井格柵欄杆",
-      "x": 0.14, "z": 1.04, "width": 2.28, "baseY": 1.05, "height": 0.40
+      "x": 0.00, "z": 1.025, "width": 1.95, "baseY": 1.05, "height": 0.40
     }
   ],
   "shafts": [
     {
       "id": "shaft_sec_bed",
-      "name": "次臥室左下角封閉實牆管道間",
-      "x": 0.00, "z": 4.30, "w": 0.38, "d": 0.35, "h": 2.85
+      "name": "次臥室左下角封閉實牆管道間（衣櫃底端緊鄰床尾）",
+      "x": 0.00, "z": 4.66, "w": 0.48, "d": 0.98, "h": 2.85
     },
     {
       "id": "shaft_half_bath",
       "name": "次衛浴右側大型封閉實牆管道間",
-      "x": 7.34, "z": 4.78, "w": 0.80, "d": 1.30, "h": 2.85
+      "x": 7.26, "z": 4.78, "w": 0.88, "d": 1.30, "h": 2.85
     }
   ],
   "doors": [
     {
       "id": "door_entry",
       "name": "玄關大門",
-      "width": 0.95,
+      "width": 1.00,
       "height": 2.10,
       "thickness": 0.055,
-      "hinge": { "x": 4.60, "z": 6.08 },
+      "hinge": { "x": 5.00, "z": 6.08 },
       "closedDir": { "x": -1, "z": 0 },
       "openAngleDeg": 85,
       "openSign": -1,
       "style": "entry_wood",
-      "wallCenter": { "x": 4.125, "z": 6.155 }
+      "wallCenter": { "x": 4.50, "z": 6.155 }
     },
     {
       "id": "door_balcony",
@@ -380,12 +400,12 @@
       "width": 0.80,
       "height": 2.10,
       "thickness": 0.045,
-      "hinge": { "x": 2.42, "z": 1.75 },
+      "hinge": { "x": 2.42, "z": 1.70 },
       "closedDir": { "x": 0, "z": 1 },
       "openAngleDeg": 85,
       "openSign": -1,
       "style": "glass_frame",
-      "wallCenter": { "x": 2.48, "z": 2.15 }
+      "wallCenter": { "x": 2.48, "z": 2.10 }
     },
     {
       "id": "door_sec_bed",
@@ -393,12 +413,12 @@
       "width": 0.90,
       "height": 2.10,
       "thickness": 0.045,
-      "hinge": { "x": 2.42, "z": 2.88 },
+      "hinge": { "x": 2.42, "z": 2.82 },
       "closedDir": { "x": 0, "z": 1 },
       "openAngleDeg": 85,
       "openSign": -1,
       "style": "wood",
-      "wallCenter": { "x": 2.48, "z": 3.33 }
+      "wallCenter": { "x": 2.48, "z": 3.27 }
     },
     {
       "id": "door_master_bed",
@@ -406,25 +426,25 @@
       "width": 0.90,
       "height": 2.10,
       "thickness": 0.045,
-      "hinge": { "x": 5.64, "z": 3.00 },
+      "hinge": { "x": 5.64, "z": 3.04 },
       "closedDir": { "x": 0, "z": -1 },
       "openAngleDeg": 85,
       "openSign": -1,
       "style": "wood",
-      "wallCenter": { "x": 5.58, "z": 2.55 }
+      "wallCenter": { "x": 5.58, "z": 2.59 }
     },
     {
       "id": "door_master_bath",
-      "name": "主衛浴門",
+      "name": "主衛浴門（主臥套房入口）",
       "width": 0.75,
       "height": 2.10,
       "thickness": 0.04,
-      "hinge": { "x": 5.64, "z": 3.28 },
-      "closedDir": { "x": 0, "z": 1 },
+      "hinge": { "x": 5.69, "z": 3.23 },
+      "closedDir": { "x": 1, "z": 0 },
       "openAngleDeg": 85,
-      "openSign": 1,
+      "openSign": -1,
       "style": "bath_wood",
-      "wallCenter": { "x": 5.58, "z": 3.655 }
+      "wallCenter": { "x": 6.065, "z": 3.155 }
     },
     {
       "id": "door_half_bath",
@@ -458,31 +478,38 @@
       "id": "sofa_living",
       "type": "sofa",
       "name": "客廳三人亞麻沙發",
-      "x": 2.56, "z": 3.85, "w": 0.80, "d": 1.60, "h": 0.82,
+      "x": 2.56, "z": 3.90, "w": 0.74, "d": 1.72, "h": 0.82,
       "facing": "+x",
       "collidable": true,
       "sittable": true,
-      "sitPos": { "x": 2.98, "y": 1.15, "z": 4.65, "lookAt": { "x": 5.45, "y": 1.18, "z": 4.65 } }
+      "sitPos": { "x": 2.95, "y": 1.15, "z": 4.65, "lookAt": { "x": 5.45, "y": 1.18, "z": 4.65 } }
     },
     {
       "id": "rug_living",
       "type": "rug",
       "name": "客廳編織地毯",
-      "x": 3.15, "z": 3.85, "w": 1.85, "d": 1.65, "h": 0.012,
+      "x": 3.10, "z": 3.82, "w": 1.88, "d": 1.76, "h": 0.012,
       "collidable": false
     },
     {
       "id": "coffee_table",
       "type": "coffee_table",
       "name": "原木圓形茶几",
-      "x": 3.72, "z": 4.32, "w": 0.66, "d": 0.66, "h": 0.40,
+      "x": 3.68, "z": 4.35, "w": 0.66, "d": 0.66, "h": 0.40,
+      "collidable": true
+    },
+    {
+      "id": "tv_side_cabinet",
+      "type": "side_cabinet",
+      "name": "電視牆側邊原木高櫃",
+      "x": 5.14, "z": 3.22, "w": 0.38, "d": 0.42, "h": 1.25,
       "collidable": true
     },
     {
       "id": "tv_console",
       "type": "tv_console",
       "name": "懸浮原木電視櫃",
-      "x": 5.14, "z": 4.06, "w": 0.38, "d": 1.18, "h": 0.42,
+      "x": 5.14, "z": 3.72, "w": 0.38, "d": 1.50, "h": 0.42,
       "facing": "-x",
       "collidable": true
     },
@@ -490,7 +517,7 @@
       "id": "living_tv",
       "type": "tv",
       "name": "智慧液晶電視",
-      "x": 5.46, "z": 4.65, "y": 1.18, "facing": "-x",
+      "x": 5.46, "z": 4.47, "y": 1.18, "facing": "-x",
       "defaultInches": 55,
       "availableInches": [55, 65, 75],
       "interactable": "tv",
@@ -500,43 +527,43 @@
       "id": "dining_table",
       "type": "dining_table",
       "name": "原木四人餐桌",
-      "x": 3.44, "z": 0.90, "w": 0.72, "d": 1.12, "h": 0.75,
+      "x": 3.44, "z": 0.96, "w": 0.76, "d": 1.22, "h": 0.75,
       "collidable": true
     },
     {
       "id": "dining_chair_l1",
       "type": "chair",
       "name": "餐椅",
-      "x": 3.14, "z": 1.02, "w": 0.40, "d": 0.40, "h": 0.80,
+      "x": 3.12, "z": 1.10, "w": 0.40, "d": 0.40, "h": 0.80,
       "facing": "+x", "collidable": true
     },
     {
       "id": "dining_chair_l2",
       "type": "chair",
       "name": "餐椅",
-      "x": 3.14, "z": 1.50, "w": 0.40, "d": 0.40, "h": 0.80,
+      "x": 3.12, "z": 1.62, "w": 0.40, "d": 0.40, "h": 0.80,
       "facing": "+x", "collidable": true
     },
     {
       "id": "dining_chair_r1",
       "type": "chair",
       "name": "餐椅",
-      "x": 4.06, "z": 1.02, "w": 0.40, "d": 0.40, "h": 0.80,
+      "x": 4.08, "z": 1.10, "w": 0.40, "d": 0.40, "h": 0.80,
       "facing": "-x", "collidable": true
     },
     {
       "id": "dining_chair_r2",
       "type": "chair",
       "name": "餐椅",
-      "x": 4.06, "z": 1.50, "w": 0.40, "d": 0.40, "h": 0.80,
+      "x": 4.08, "z": 1.62, "w": 0.40, "d": 0.40, "h": 0.80,
       "facing": "-x", "collidable": true
     },
     {
       "id": "fridge",
       "type": "fridge",
       "name": "雙門冰箱",
-      "x": 2.58, "z": 0.05, "w": 0.66, "d": 0.68, "h": 1.82,
-      "facing": "+z",
+      "x": 2.13, "z": 0.22, "w": 0.64, "d": 0.70, "h": 1.82,
+      "facing": "+x",
       "interactable": "fridge",
       "collidable": true
     },
@@ -544,10 +571,10 @@
       "id": "kitchen_counter",
       "type": "kitchen_counter",
       "name": "一字型開放廚房流理台",
-      "x": 4.90, "z": 0.02, "w": 0.62, "d": 2.00, "h": 0.86,
+      "x": 4.92, "z": 0.02, "w": 0.60, "d": 2.04, "h": 0.86,
       "facing": "-x",
       "stoveZ": 0.55,
-      "sinkZ": 1.55,
+      "sinkZ": 1.58,
       "interactable": "kitchen",
       "collidable": true
     },
@@ -579,7 +606,7 @@
       "id": "master_wardrobe",
       "type": "wardrobe",
       "name": "主臥室頂天衣櫃",
-      "x": 6.64, "z": 2.52, "w": 1.48, "d": 0.56, "h": 2.40,
+      "x": 6.62, "z": 2.52, "w": 1.50, "d": 0.56, "h": 2.40,
       "facing": "-z",
       "collidable": true
     },
@@ -587,7 +614,7 @@
       "id": "sec_wardrobe",
       "type": "wardrobe",
       "name": "次臥室衣櫃",
-      "x": 0.02, "z": 2.84, "w": 0.54, "d": 1.44, "h": 2.35,
+      "x": 0.02, "z": 2.84, "w": 0.52, "d": 1.78, "h": 2.35,
       "facing": "+x",
       "collidable": true
     },
@@ -595,17 +622,17 @@
       "id": "sec_bed",
       "type": "bed_single",
       "name": "次臥室單人床",
-      "x": 0.04, "z": 4.68, "w": 1.82, "d": 0.94, "h": 0.48,
-      "facing": "+x",
+      "x": 0.50, "z": 4.68, "w": 1.88, "d": 0.94, "h": 0.48,
+      "facing": "-x",
       "collidable": true,
       "sittable": true,
-      "sitPos": { "x": 0.95, "y": 1.15, "z": 4.95, "lookAt": { "x": 1.21, "y": 1.35, "z": 2.80 } }
+      "sitPos": { "x": 1.40, "y": 1.15, "z": 4.95, "lookAt": { "x": 0.55, "y": 1.25, "z": 3.50 } }
     },
     {
       "id": "sec_desk",
       "type": "desk",
       "name": "次臥室書桌",
-      "x": 1.92, "z": 3.98, "w": 0.48, "d": 1.05, "h": 0.75,
+      "x": 1.94, "z": 3.84, "w": 0.46, "d": 0.78, "h": 0.75,
       "facing": "-x",
       "collidable": true
     },
@@ -613,15 +640,14 @@
       "id": "sec_chair",
       "type": "chair",
       "name": "次臥室書桌椅",
-      "x": 1.56, "z": 4.22, "w": 0.40, "d": 0.40, "h": 0.80,
-      "facing": "+x",
-      "collidable": true
+      "x": 1.58, "z": 4.03, "w": 0.38, "d": 0.38, "h": 0.80,
+      "facing": "+x", "collidable": true
     },
     {
       "id": "washer",
       "type": "washer",
       "name": "滾筒洗衣機",
-      "x": 0.18, "z": 1.14, "w": 0.62, "d": 0.60, "h": 0.85,
+      "x": 0.06, "z": 1.14, "w": 0.62, "d": 0.60, "h": 0.85,
       "facing": "+z",
       "interactable": "washer",
       "collidable": true
@@ -630,14 +656,14 @@
       "id": "balcony_plant_1",
       "type": "plant",
       "name": "陽台龜背芋盆栽",
-      "x": 0.22, "z": 2.18, "w": 0.42, "d": 0.42, "h": 0.92,
+      "x": 0.10, "z": 2.14, "w": 0.44, "d": 0.44, "h": 0.92,
       "collidable": true
     },
     {
       "id": "balcony_plant_2",
       "type": "plant",
       "name": "陽台小盆栽",
-      "x": 1.98, "z": 1.16, "w": 0.32, "d": 0.32, "h": 0.62,
+      "x": 1.40, "z": 1.14, "w": 0.32, "d": 0.32, "h": 0.62,
       "collidable": true
     },
     {

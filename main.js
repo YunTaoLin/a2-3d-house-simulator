@@ -67,6 +67,7 @@ const tvAdviceEl = document.getElementById('tv-advice');
 const sunSlider = document.getElementById('sun-slider');
 const sunTimeLabel = document.getElementById('sun-time-label');
 const btnView = document.getElementById('btn-view');
+const btnPlan = document.getElementById('btn-plan');
 const btnLight = document.getElementById('btn-light');
 const btnTv = document.getElementById('btn-tv');
 const btnGrid = document.getElementById('btn-grid');
@@ -98,14 +99,42 @@ renderer.toneMappingExposure = 1.06;
 container.appendChild(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.05, 80);
+
+// 零透視畸變的 2D 建築平面圖正交攝影機（按 P 鍵切換，1:1 直接與建商平面圖疊圖比對）
+function createOrthoCamera() {
+  const aspect = window.innerWidth / window.innerHeight;
+  const frustumH = 9.6;
+  const cam = new THREE.OrthographicCamera(
+    (-frustumH * aspect) / 2,
+    (frustumH * aspect) / 2,
+    frustumH / 2,
+    -frustumH / 2,
+    0.1,
+    50
+  );
+  cam.position.set(4.1, 18, 2.7);
+  cam.up.set(0, 0, -1); // 北側朝畫面正上方
+  cam.lookAt(4.1, 0, 2.7);
+  return cam;
+}
+const orthoCamera = createOrthoCamera();
+let activeCamera = camera;
+
 const fpsControls = new PointerLockControls(camera, renderer.domElement);
 const orbitControls = new OrbitControls(camera, renderer.domElement);
 orbitControls.enableDamping = true;
 orbitControls.dampingFactor = 0.08;
 orbitControls.maxPolarAngle = Math.PI * 0.47;
-orbitControls.minDistance = 2.5;
-orbitControls.maxDistance = 20;
+orbitControls.minDistance = 4.0;
+orbitControls.maxDistance = 30;
 orbitControls.enabled = false;
+
+const planControls = new OrbitControls(orthoCamera, renderer.domElement);
+planControls.enableRotate = false; // 2D 平面圖鎖定垂直正俯視，支援滾輪縮放與拖曳平移
+planControls.enableDamping = true;
+planControls.dampingFactor = 0.1;
+planControls.target.set(4.1, 0, 2.7);
+planControls.enabled = false;
 
 // 場景群組與實體追蹤
 const ceilingGroup = new THREE.Group();
@@ -427,15 +456,17 @@ function buildRooms(fp) {
     });
 
     // 3D 房間尺寸懸浮標籤（G 鍵顯示）
-    const tagEl = document.createElement('div');
-    tagEl.className = 'room-tag';
-    tagEl.innerHTML = `<div class="r-name">${r.name}</div><div class="r-dim">${r.labelSize}</div>`;
-    tagEl.style.display = 'none';
-    labelsLayer.appendChild(tagEl);
-    roomLabelAnchors.push({
-      el: tagEl,
-      pos: new THREE.Vector3(r.x + r.width / 2, 0.35, r.z + r.depth / 2),
-    });
+    if (!r.hideLabel) {
+      const tagEl = document.createElement('div');
+      tagEl.className = 'room-tag';
+      tagEl.innerHTML = `<div class="r-name">${r.name}</div><div class="r-dim">${r.labelSize}</div>`;
+      tagEl.style.display = 'none';
+      labelsLayer.appendChild(tagEl);
+      roomLabelAnchors.push({
+        el: tagEl,
+        pos: new THREE.Vector3(r.x + r.width / 2, 0.35, r.z + r.depth / 2),
+      });
+    }
   });
 
   // 建立 1 公尺地板輔助網格（G 鍵切換）
@@ -476,12 +507,15 @@ function buildArchitecture(fp) {
     }
   });
 
-  // 窗戶（含深霧灰鋁框與清玻璃）
+  // 窗戶（含深霧灰鋁框與清玻璃，支援 horizontal 水平與 vertical 垂直方向）
   fp.windows.forEach((win) => {
     const grp = new THREE.Group();
-    const cx = win.x + win.width / 2;
+    const isVert = win.orientation === 'vertical';
+    const cx = isVert ? win.x : win.x + win.width / 2;
+    const cz = isVert ? win.z + win.width / 2 : win.z;
     const cy = win.sillY + win.height / 2;
-    grp.position.set(cx, cy, win.z);
+    grp.position.set(cx, cy, cz);
+    if (isVert) grp.rotation.y = Math.PI / 2;
 
     const frameT = 0.045;
     const frameD = 0.09;
@@ -495,10 +529,9 @@ function buildArchitecture(fp) {
     leftF.position.x = -win.width / 2 + frameT / 2;
     const rightF = makeBox(frameT, win.height, frameD, mats.darkMetal, false, true);
     rightF.position.x = win.width / 2 - frameT / 2;
-    const midF = makeBox(0.035, win.height - frameT * 2, 0.05, mats.darkMetal, false, true);
 
     // 窗台人造石壓條
-    const sillBoard = makeBox(win.width + 0.06, 0.03, 0.18, mats.quartz, false, true);
+    const sillBoard = makeBox(win.width + 0.04, 0.03, 0.16, mats.quartz, false, true);
     sillBoard.position.y = -win.height / 2 - 0.01;
 
     // 清玻璃（不投射陰影讓陽光完整穿透入室）
@@ -507,7 +540,11 @@ function buildArchitecture(fp) {
       mats.glassWindow
     );
 
-    grp.add(topF, botF, leftF, rightF, midF, sillBoard, glass);
+    grp.add(topF, botF, leftF, rightF, sillBoard, glass);
+    if (win.width >= 1.1) {
+      const midF = makeBox(0.035, win.height - frameT * 2, 0.05, mats.darkMetal, false, true);
+      grp.add(midF);
+    }
     scene.add(grp);
   });
 
@@ -796,6 +833,20 @@ function buildFurniture(fp) {
         break;
       }
 
+      case 'side_cabinet': {
+        const g = new THREE.Group();
+        g.position.set(cx, 0, cz);
+        const body = makeBox(f.w, f.h - 0.08, f.d, mats.lightWood);
+        body.position.y = 0.08 + (f.h - 0.08) / 2;
+        const topTrim = makeBox(f.w + 0.01, 0.025, f.d + 0.01, mats.warmWood);
+        topTrim.position.y = f.h;
+        const decor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.16, 16), mats.ceramic);
+        decor.position.set(0, f.h + 0.09, 0);
+        g.add(body, topTrim, decor);
+        scene.add(g);
+        break;
+      }
+
       case 'tv_console': {
         const g = new THREE.Group();
         g.position.set(cx, 0, cz);
@@ -918,27 +969,32 @@ function buildFurniture(fp) {
       case 'fridge': {
         const g = new THREE.Group();
         g.position.set(cx, 0, cz);
+        // 支援 facing 旋轉：局部 +Z 為冰箱正面、局部 X 為冰箱寬度
+        const isEastFacing = f.facing === '+x';
+        const bodyW = isEastFacing ? f.d : f.w;
+        const bodyD = isEastFacing ? f.w : f.d;
+        if (isEastFacing) g.rotation.y = Math.PI / 2;
 
         // 冰箱本體外殼（上層冷藏挖空呈現層板與燈光）
-        const backWall = makeBox(f.w, f.h, 0.06, mats.fridgeSilver);
-        backWall.position.set(0, f.h / 2, -f.d / 2 + 0.03);
-        const leftWall = makeBox(0.05, f.h, f.d - 0.06, mats.fridgeSilver);
-        leftWall.position.set(-f.w / 2 + 0.025, f.h / 2, -0.03);
-        const rightWall = makeBox(0.05, f.h, f.d - 0.06, mats.fridgeSilver);
-        rightWall.position.set(f.w / 2 - 0.025, f.h / 2, -0.03);
-        const topCap = makeBox(f.w, 0.05, f.d - 0.06, mats.fridgeSilver);
+        const backWall = makeBox(bodyW, f.h, 0.06, mats.fridgeSilver);
+        backWall.position.set(0, f.h / 2, -bodyD / 2 + 0.03);
+        const leftWall = makeBox(0.05, f.h, bodyD - 0.06, mats.fridgeSilver);
+        leftWall.position.set(-bodyW / 2 + 0.025, f.h / 2, -0.03);
+        const rightWall = makeBox(0.05, f.h, bodyD - 0.06, mats.fridgeSilver);
+        rightWall.position.set(bodyW / 2 - 0.025, f.h / 2, -0.03);
+        const topCap = makeBox(bodyW, 0.05, bodyD - 0.06, mats.fridgeSilver);
         topCap.position.set(0, f.h - 0.025, -0.03);
-        const freezerBox = makeBox(f.w, 0.62, f.d, mats.fridgeSilver);
+        const freezerBox = makeBox(bodyW, 0.62, bodyD, mats.fridgeSilver);
         freezerBox.position.set(0, 0.31, 0);
         g.add(backWall, leftWall, rightWall, topCap, freezerBox);
 
         // 內部白壁與玻璃層板＋食材瓶罐
-        const innerBack = makeBox(f.w - 0.11, f.h - 0.68, 0.02, mats.applianceWhite, false, false);
-        innerBack.position.set(0, 0.62 + (f.h - 0.68) / 2, -f.d / 2 + 0.07);
+        const innerBack = makeBox(bodyW - 0.11, f.h - 0.68, 0.02, mats.applianceWhite, false, false);
+        innerBack.position.set(0, 0.62 + (f.h - 0.68) / 2, -bodyD / 2 + 0.07);
         g.add(innerBack);
 
         [0.92, 1.24, 1.54].forEach((sy) => {
-          const shelf = makeBox(f.w - 0.11, 0.015, f.d - 0.16, mats.glassWindow, false, false);
+          const shelf = makeBox(bodyW - 0.11, 0.015, bodyD - 0.16, mats.glassWindow, false, false);
           shelf.position.set(0, sy, -0.03);
           g.add(shelf);
         });
@@ -958,26 +1014,29 @@ function buildFurniture(fp) {
         g.add(milk, juice, greenBottle);
 
         // 冰箱內部 LED 燈（開門自動亮燈！）
-        const fridgeLight = new THREE.PointLight(0xeef6ff, 0, 2.2, 2);
-        fridgeLight.position.set(0, 1.66, 0.06);
+        const fridgeLight = new THREE.PointLight(0xeef6ff, 0, 2.4, 2);
+        fridgeLight.position.set(0, 1.66, 0.08);
         g.add(fridgeLight);
 
-        // 可開啟的冷藏門（門軸在左側）
+        // 可開啟的冷藏門（facing === '+x' 時門軸在北側 +bodyW/2，開門往北側外旋 86° 避開餐椅與牆面）
         const doorPivot = new THREE.Group();
-        doorPivot.position.set(-f.w / 2, 0.63, f.d / 2 - 0.03);
         const doorH = f.h - 0.64;
-        const doorMesh = makeBox(f.w, doorH, 0.06, mats.fridgeSilver);
-        doorMesh.position.set(f.w / 2, doorH / 2, 0);
-        const handle = makeBox(0.022, 0.42, 0.035, mats.darkMetal);
-        handle.position.set(f.w - 0.055, doorH * 0.42, 0.045);
-        doorPivot.add(doorMesh, handle);
+        if (isEastFacing) {
+          doorPivot.position.set(bodyW / 2, 0.63, bodyD / 2 - 0.03);
+          const doorMesh = makeBox(bodyW, doorH, 0.06, mats.fridgeSilver);
+          doorMesh.position.set(-bodyW / 2, doorH / 2, 0);
+          const handle = makeBox(0.022, 0.42, 0.035, mats.darkMetal);
+          handle.position.set(-bodyW + 0.055, doorH * 0.42, 0.045);
+          doorPivot.add(doorMesh, handle);
+        } else {
+          doorPivot.position.set(-bodyW / 2, 0.63, bodyD / 2 - 0.03);
+          const doorMesh = makeBox(bodyW, doorH, 0.06, mats.fridgeSilver);
+          doorMesh.position.set(bodyW / 2, doorH / 2, 0);
+          const handle = makeBox(0.022, 0.42, 0.035, mats.darkMetal);
+          handle.position.set(bodyW - 0.055, doorH * 0.42, 0.045);
+          doorPivot.add(doorMesh, handle);
+        }
         g.add(doorPivot);
-
-        // 冰箱凹槽上方訂製木吊櫃
-        const upperCab = makeBox(0.70, 0.72, 0.72, mats.lightWood);
-        upperCab.position.set(0.01, f.h + 0.38, 0.0);
-        g.add(upperCab);
-
         scene.add(g);
 
         let fridgeOpen = false;
@@ -985,8 +1044,8 @@ function buildFurniture(fp) {
         animatedUpdaters.push((dt) => {
           const target = fridgeOpen ? 1 : 0;
           fridgeProg += (target - fridgeProg) * Math.min(1, dt * 8);
-          doorPivot.rotation.y = -fridgeProg * THREE.MathUtils.degToRad(95);
-          fridgeLight.intensity = fridgeProg * 1.4;
+          doorPivot.rotation.y = (isEastFacing ? 1 : -1) * fridgeProg * THREE.MathUtils.degToRad(86);
+          fridgeLight.intensity = fridgeProg * 1.45;
         });
 
         registerInteractable(doorPivot, {
@@ -1106,37 +1165,39 @@ function buildFurniture(fp) {
         const g = new THREE.Group();
         g.position.set(cx, 0, cz);
         const isMaster = f.type === 'bed_double';
+        // facing === '-x' 代表人面朝左（床頭靠右牆 +X）；facing === '+x' 代表人面朝右（床頭靠左牆 -X）
+        const headSign = f.facing === '+x' ? -1 : 1;
 
         // 原木床框
         const frame = makeBox(f.w, 0.22, f.d, mats.lightWood);
         frame.position.y = 0.15;
         g.add(frame);
 
-        // 床頭板（主臥靠右牆 +X；次臥靠右或下？依設計圖主臥床頭靠右牆，次臥床頭靠右側書桌旁）
+        // 床頭板
         const hb = makeBox(0.09, 0.96, f.d + 0.04, mats.warmWood);
-        hb.position.set(f.w / 2 - 0.045, 0.48, 0);
+        hb.position.set(headSign * (f.w / 2 - 0.045), 0.48, 0);
         g.add(hb);
 
         // 床墊與床單
         const mattress = makeBox(f.w - 0.12, 0.22, f.d - 0.06, mats.bedSheet);
-        mattress.position.set(-0.04, 0.36, 0);
+        mattress.position.set(-headSign * 0.04, 0.36, 0);
         g.add(mattress);
 
-        // 溫潤棉被
+        // 溫潤棉被（位於床尾側）
         const quilt = makeBox(f.w * 0.62, 0.06, f.d - 0.02, mats.quilt);
-        quilt.position.set(-f.w * 0.18, 0.48, 0);
+        quilt.position.set(-headSign * (f.w * 0.18), 0.48, 0);
         g.add(quilt);
 
-        // 枕頭
+        // 枕頭（位於床頭側）
         if (isMaster) {
           [-0.36, 0.36].forEach((pz) => {
             const pil = makeBox(0.36, 0.13, 0.56, mats.pillow);
-            pil.position.set(f.w / 2 - 0.30, 0.52, pz);
+            pil.position.set(headSign * (f.w / 2 - 0.30), 0.52, pz);
             g.add(pil);
           });
         } else {
           const pil = makeBox(0.34, 0.12, 0.54, mats.pillow);
-          pil.position.set(f.w / 2 - 0.28, 0.51, 0);
+          pil.position.set(headSign * (f.w / 2 - 0.28), 0.51, 0);
           g.add(pil);
         }
 
@@ -1486,11 +1547,11 @@ function updateTVHudText() {
 
   let advice = '';
   if (state.tvInches === 55) {
-    advice = '沙發眼位視距 251 cm · 55" 寬 122 cm 完美貼合 125 cm 電視牆！';
+    advice = '沙發眼位視距 251 cm · 55" 寬 122 cm 比例俐落（完整電視牆寬 228 cm）';
   } else if (state.tvInches === 65) {
-    advice = '沙發眼位視距 251 cm · 65" 寬 144 cm 沉浸感最佳（兩側略超牆 9.5 cm）';
+    advice = '沙發眼位視距 251 cm · 65" 寬 144 cm 黃金比例沉浸感最佳！（牆寬 228 cm）';
   } else {
-    advice = '沙發眼位視距 251 cm · 75" 寬 166 cm 震撼劇院（注意會微跨兩側衛浴門框）';
+    advice = '沙發眼位視距 251 cm · 75" 寬 166 cm 震撼家庭劇院，完整電視牆游刃有餘！';
   }
   tvAdviceEl.textContent = advice;
 }
@@ -1574,26 +1635,55 @@ function updateSunAndLighting() {
 // =========================================================
 function setViewMode(mode, lockPointer = true) {
   state.viewMode = mode;
+  btnView.classList.toggle('active', mode === 'orbit');
+  if (btnPlan) btnPlan.classList.toggle('active', mode === 'plan');
+
   if (mode === 'orbit') {
     if (fpsControls.isLocked) fpsControls.unlock();
     startOverlay.classList.add('hidden');
     crosshair.classList.remove('visible');
     interactPrompt.classList.remove('visible');
     ceilingGroup.visible = false; // 自動隱藏天花板展現建築 3D 等軸測剖面！
+    planControls.enabled = false;
     orbitControls.enabled = true;
+    activeCamera = camera;
 
-    camera.position.set(4.1, 8.6, 10.6);
-    orbitControls.target.set(4.1, 0.6, 3.0);
+    // 切換為低畸變建築等軸測鏡頭（FOV 38°），避免廣角拉歪比例
+    camera.fov = 38;
+    camera.updateProjectionMatrix();
+    camera.position.set(4.1, 12.2, 13.8);
+    orbitControls.target.set(4.1, 0.4, 2.8);
     orbitControls.update();
 
-    btnView.classList.add('active');
     btnView.textContent = 'V 第一人稱';
-    infoViewEl.textContent = '3D 剖面上帝視角（已隱藏天花板）';
-    showToast('已切換為 3D 剖面上帝視角（左鍵旋轉 / 滾輪縮放）');
+    infoViewEl.textContent = '3D 剖面等軸測（低畸變 FOV 38°）';
+    showToast('3D 剖面上帝視角（左鍵旋轉 / 滾輪縮放 / 按 P 切零畸變 2D 平面圖）');
+  } else if (mode === 'plan') {
+    if (fpsControls.isLocked) fpsControls.unlock();
+    startOverlay.classList.add('hidden');
+    crosshair.classList.remove('visible');
+    interactPrompt.classList.remove('visible');
+    ceilingGroup.visible = false;
+    orbitControls.enabled = false;
+    planControls.enabled = true;
+    activeCamera = orthoCamera;
+
+    orthoCamera.position.set(4.1, 18, 2.7);
+    orthoCamera.zoom = 1.0;
+    orthoCamera.updateProjectionMatrix();
+    planControls.target.set(4.1, 0, 2.7);
+    planControls.update();
+
+    btnView.textContent = 'V 3D 剖面';
+    infoViewEl.textContent = '2D 正交平面圖（零透視畸變 1:1）';
+    showToast('已切換為零透視畸變 2D 正交平面圖（可滾輪縮放 / 拖曳平移）');
   } else {
     orbitControls.enabled = false;
+    planControls.enabled = false;
     ceilingGroup.visible = true;
-    btnView.classList.remove('active');
+    activeCamera = camera;
+    camera.fov = 64;
+    camera.updateProjectionMatrix();
     btnView.textContent = 'V 上帝剖面';
 
     const spawn = state.floorplan.meta.playerSpawn;
@@ -1785,7 +1875,7 @@ function updateRoomLabelsProjection() {
   const h = window.innerHeight;
   const v = new THREE.Vector3();
   roomLabelAnchors.forEach((item) => {
-    v.copy(item.pos).project(camera);
+    v.copy(item.pos).project(activeCamera);
     if (v.z > 1) {
       item.el.style.display = 'none';
       return;
@@ -1818,6 +1908,12 @@ btnEnterOrbit.addEventListener('click', () => setViewMode('orbit', false));
 btnView.addEventListener('click', () => {
   setViewMode(state.viewMode === 'fps' ? 'orbit' : 'fps', true);
 });
+
+if (btnPlan) {
+  btnPlan.addEventListener('click', () => {
+    setViewMode(state.viewMode === 'plan' ? 'fps' : 'plan', true);
+  });
+}
 
 btnLight.addEventListener('click', () => {
   state.lightMode = (state.lightMode + 1) % LIGHT_MODES.length;
@@ -1874,6 +1970,10 @@ window.addEventListener('keydown', (e) => {
     setViewMode(state.viewMode === 'fps' ? 'orbit' : 'fps', true);
   }
 
+  if (code === 'KeyP') {
+    setViewMode(state.viewMode === 'plan' ? 'fps' : 'plan', true);
+  }
+
   if (code === 'KeyG') {
     toggleGridAndLabels();
   }
@@ -1889,8 +1989,15 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
   camera.updateProjectionMatrix();
+  const frustumH = 9.6;
+  orthoCamera.left = (-frustumH * aspect) / 2;
+  orthoCamera.right = (frustumH * aspect) / 2;
+  orthoCamera.top = frustumH / 2;
+  orthoCamera.bottom = -frustumH / 2;
+  orthoCamera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
@@ -1952,12 +2059,14 @@ function animate() {
 
     updateInteractionRaycast();
     updateCurrentRoomHUD();
-  } else {
+  } else if (state.viewMode === 'orbit') {
     orbitControls.update();
+  } else if (state.viewMode === 'plan') {
+    planControls.update();
   }
 
   updateRoomLabelsProjection();
-  renderer.render(scene, camera);
+  renderer.render(scene, activeCamera);
 }
 
 // =========================================================
